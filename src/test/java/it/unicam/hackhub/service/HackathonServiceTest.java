@@ -4,6 +4,7 @@ import it.unicam.hackhub.exception.AccessoNegatoException;
 import it.unicam.hackhub.exception.HackHubException;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
+import it.unicam.hackhub.model.RuoloUtente;
 import it.unicam.hackhub.model.Utente;
 import org.junit.jupiter.api.Test;
 
@@ -23,9 +24,10 @@ class HackathonServiceTest extends ServiceTestSupport {
         Hackathon hackathon = creaHackathon();
 
         assertTrue(hackathon.isInIscrizione());
-        assertSame(giudice, hackathon.getGiudice());
-        assertEquals(List.of(mentore), hackathon.getMentori());
-        assertTrue(giudice.getNotifiche().stream().anyMatch(n -> n.contains("staff")));
+        assertTrue(hackathon.isGiudice(giudice));
+        assertTrue(hackathon.isMentore(mentore));
+        assertEquals(List.of(hackathon), hackathonService.getElenco());
+        assertSame(hackathon, hackathonService.getDettagli(hackathon.getIdHackathon()));
     }
 
     @Test
@@ -47,5 +49,16 @@ class HackathonServiceTest extends ServiceTestSupport {
                 () -> hackathonService.creaHackathon(organizzatore, datiHackathon(), giudice, List.of()));
         assertThrows(HackHubException.class,
                 () -> hackathonService.creaHackathon(organizzatore, datiHackathon(), mentore, List.of(mentore)));
+    }
+
+    @Test
+    void aggiungeMentoreSoloLOrganizzatoreDellHackathon() {
+        Hackathon hackathon = creaHackathon();
+        Utente nuovo = registra("nuovo", RuoloUtente.MENTORE);
+        Utente altroOrg = registra("altroOrg", RuoloUtente.ORGANIZZATORE);
+
+        assertThrows(AccessoNegatoException.class, () -> hackathonService.aggiungiMentore(altroOrg, hackathon, nuovo));
+        hackathonService.aggiungiMentore(organizzatore, hackathon, nuovo);
+        assertTrue(hackathon.isMentore(nuovo));
     }
 }

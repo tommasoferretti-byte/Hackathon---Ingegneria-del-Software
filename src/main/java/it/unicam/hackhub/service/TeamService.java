@@ -108,29 +108,10 @@ public class TeamService {
         }
     }
 
-    /**
-     * Caso d'uso Iscrive team: il Team leader iscrive il team a un hackathon con le iscrizioni aperte.
-     * TeamService crea l'iscrizione e la registra sia nel team sia nell'hackathon (GRASP Creator).
-     */
+    /** Caso d'uso Iscrive team: le regole sulla fase dell'hackathon sono applicate dal suo stato. */
     public Iscrizione iscriviTeam(Utente leader, Hackathon hackathon) {
         Team team = Permessi.richiediLeader(leader);
-        if (!hackathon.isInIscrizione() || !hackathon.verificaScadenzaIscrizioni()) {
-            throw new HackHubException("Le iscrizioni all'hackathon sono chiuse");
-        }
-        if (hackathon.isIscritto(team)) {
-            throw new HackHubException("Il team è già iscritto a questo hackathon");
-        }
-        if (team.haIscrizioneAttiva()) {
-            throw new HackHubException("Il team partecipa già a un hackathon non concluso");
-        }
-        if (!hackathon.verificaDimensioneTeam(team)) {
-            throw new HackHubException("Il team supera la dimensione massima consentita ("
-                    + hackathon.getDimensioneMassimaTeam() + " membri)");
-        }
-        Iscrizione iscrizione = new Iscrizione(team, hackathon);
-        iscrizione.conferma();
-        hackathon.aggiungiIscrizione(iscrizione);
-        team.aggiungiIscrizione(iscrizione);
+        Iscrizione iscrizione = hackathon.iscriviTeam(team);
         team.notificaMembri("Il team è iscritto all'hackathon " + hackathon.getNome());
         return iscrizione;
     }

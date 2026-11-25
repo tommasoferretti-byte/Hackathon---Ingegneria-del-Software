@@ -10,6 +10,7 @@ import it.unicam.hackhub.repository.memoria.TeamRepositoryInMemoria;
 import it.unicam.hackhub.repository.memoria.UtenteRepositoryInMemoria;
 import it.unicam.hackhub.service.AccountService;
 import it.unicam.hackhub.service.HackathonService;
+import it.unicam.hackhub.service.SottomissioneService;
 import it.unicam.hackhub.service.TeamService;
 
 /**
@@ -24,6 +25,7 @@ public class Piattaforma {
     private final AccountService accountService;
     private final TeamService teamService;
     private final HackathonService hackathonService;
+    private final SottomissioneService sottomissioneService;
 
     public Piattaforma() {
         UtenteRepository utenti = new UtenteRepositoryInMemoria();
@@ -34,6 +36,7 @@ public class Piattaforma {
         this.accountService = new AccountService(utenti);
         this.teamService = new TeamService(teams, inviti, utenti);
         this.hackathonService = new HackathonService(hackathons);
+        this.sottomissioneService = new SottomissioneService();
     }
 
     public AccountService account() {
@@ -46,5 +49,9 @@ public class Piattaforma {
 
     public HackathonService hackathon() {
         return hackathonService;
+    }
+
+    public SottomissioneService sottomissioni() {
+        return sottomissioneService;
     }
 }
