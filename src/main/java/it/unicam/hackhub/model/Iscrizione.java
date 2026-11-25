@@ -15,6 +15,7 @@ public class Iscrizione {
     private StatoIscrizione stato;
     private final Team team;
     private final Hackathon hackathon;
+    private Sottomissione sottomissione;
 
     public Iscrizione(Team team, Hackathon hackathon) {
         this.idIscrizione = UUID.randomUUID();
@@ -25,6 +26,10 @@ public class Iscrizione {
 
     public void conferma() {
         this.stato = StatoIscrizione.CONFERMATA;
+    }
+
+    public void setSottomissione(Sottomissione sottomissione) {
+        this.sottomissione = sottomissione;
     }
 
     public UUID getIdIscrizione() {
@@ -45,5 +50,9 @@ public class Iscrizione {
 
     public Hackathon getHackathon() {
         return hackathon;
+    }
+
+    public Sottomissione getSottomissione() {
+        return sottomissione;
     }
 }
