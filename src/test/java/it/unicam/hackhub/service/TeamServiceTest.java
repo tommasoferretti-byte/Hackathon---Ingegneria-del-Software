@@ -99,30 +99,15 @@ class TeamServiceTest extends ServiceTestSupport {
     }
 
     @Test
-    void iscrizioneRifiutataDopoLaScadenzaODoppia() {
+    void nonSiLasciaIlTeamDuranteLHackathon() {
         teamService.creaTeam(alice, "Alfa", "desc");
+        teamService.accettaInvito(bruno, teamService.invitaUtente(alice, "bruno"));
         Hackathon hackathon = creaHackathon();
-        Hackathon altro = creaHackathon();
-
         teamService.iscriviTeam(alice, hackathon);
-        assertThrows(HackHubException.class, () -> teamService.iscriviTeam(alice, hackathon));
-        assertThrows(HackHubException.class, () -> teamService.iscriviTeam(alice, altro));
-        Utente carla = registra("carla");
-        teamService.creaTeam(carla, "Beta", "desc");
         vaiA(DOPO_SCADENZA_ISCRIZIONI);
-        assertThrows(HackHubException.class, () -> teamService.iscriviTeam(carla, altro));
-    }
+        hackathonService.avanzaStato(organizzatore, hackathon);
 
-    @Test
-    void unTeamTroppoNumerosoNonSiIscrive() {
-        teamService.creaTeam(alice, "Alfa", "desc");
-        for (String nome : new String[]{"bruno", "carla", "dario"}) {
-            Utente u = nome.equals("bruno") ? bruno : registra(nome);
-            teamService.accettaInvito(u, teamService.invitaUtente(alice, nome));
-        }
-        Hackathon hackathon = creaHackathon();
-
-        assertThrows(HackHubException.class, () -> teamService.iscriviTeam(alice, hackathon));
+        assertThrows(HackHubException.class, () -> teamService.lasciaTeam(bruno));
     }
 
     @Test

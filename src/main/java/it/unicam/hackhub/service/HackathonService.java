@@ -9,9 +9,11 @@ import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.util.Validazione;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
- * Controller (GRASP) del caso d'uso Crea hackathon.
+ * Controller (GRASP) dei casi d'uso sugli hackathon: Crea hackathon, Visualizza elenco e dettagli,
+ * Aggiunge mentore e Gestisce stato Hackathon.
  */
 public class HackathonService {
 
@@ -38,6 +40,35 @@ public class HackathonService {
         hackathon.assegnaStaff(giudice, mentori);
         hackathon.notificaStaff("Sei stato assegnato allo staff dell'hackathon " + hackathon.getNome());
         return hackathons.salva(hackathon);
+    }
+
+    /** Caso d'uso Visualizza elenco e dettagli hackathon: accessibile anche ai visitatori. */
+    public List<Hackathon> getElenco() {
+        return hackathons.trovaTutti();
+    }
+
+    public Hackathon getDettagli(UUID idHackathon) {
+        return hackathons.trovaPerId(idHackathon)
+                .orElseThrow(() -> new HackHubException("Hackathon non trovato"));
+    }
+
+    /** Caso d'uso Aggiunge mentore. */
+    public void aggiungiMentore(Utente organizzatore, Hackathon hackathon, Utente mentore) {
+        Permessi.richiediOrganizzatore(organizzatore, hackathon);
+        if (!mentore.haRuolo(RuoloUtente.MENTORE)) {
+            throw new HackHubException("@" + mentore.getUsername() + " non ha il ruolo MENTORE");
+        }
+        hackathon.aggiungiMentore(mentore);
+        mentore.notifica("Sei stato aggiunto come mentore all'hackathon " + hackathon.getNome());
+    }
+
+    /** Caso d'uso Gestisce stato Hackathon: le condizioni di passaggio sono verificate dallo stato corrente. */
+    public void avanzaStato(Utente organizzatore, Hackathon hackathon) {
+        Permessi.richiediOrganizzatore(organizzatore, hackathon);
+        hackathon.avanzaStato();
+        String messaggio = "L'hackathon " + hackathon.getNome() + " è ora " + hackathon.getStato().getNome();
+        hackathon.notificaTeam(messaggio);
+        hackathon.notificaStaff(messaggio);
     }
 
     void validaDati(DatiHackathon dati) {

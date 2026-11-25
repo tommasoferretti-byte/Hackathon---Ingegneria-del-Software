@@ -1,6 +1,7 @@
 package it.unicam.hackhub.service;
 
 import it.unicam.hackhub.exception.AccessoNegatoException;
+import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.RuoloUtente;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
@@ -23,6 +24,13 @@ final class Permessi {
         richiediAutenticato(utente);
         if (!utente.haRuolo(ruolo)) {
             throw new AccessoNegatoException("Operazione riservata al ruolo " + ruolo);
+        }
+    }
+
+    static void richiediOrganizzatore(Utente utente, Hackathon hackathon) {
+        richiediAutenticato(utente);
+        if (!hackathon.isOrganizzatore(utente)) {
+            throw new AccessoNegatoException("Solo l'organizzatore dell'hackathon può eseguire l'operazione");
         }
     }
 
