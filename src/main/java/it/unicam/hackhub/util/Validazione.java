@@ -15,4 +15,11 @@ public final class Validazione {
             throw new HackHubException("Il campo '" + campo + "' è obbligatorio");
         }
     }
+
+    public static void link(String valore, String campo) {
+        richiesto(valore, campo);
+        if (!valore.startsWith("http://") && !valore.startsWith("https://")) {
+            throw new HackHubException("Il campo '" + campo + "' deve essere un link valido (http/https)");
+        }
+    }
 }
