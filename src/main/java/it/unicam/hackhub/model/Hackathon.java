@@ -39,6 +39,7 @@ public class Hackathon {
     private Utente giudice;
     private final List<Utente> mentori = new ArrayList<>();
     private final List<Iscrizione> iscrizioni = new ArrayList<>();
+    private final List<Segnalazione> segnalazioni = new ArrayList<>();
 
     public Hackathon(DatiHackathon dati, Utente organizzatore) {
         this.idHackathon = UUID.randomUUID();
@@ -155,12 +156,26 @@ public class Hackathon {
         return iscrizioni.stream().filter(i -> i.getStato() == StatoIscrizione.CONFERMATA).toList();
     }
 
-    /** Sottomissioni dei team iscritti. */
+    /** Sottomissioni dei team in gara (le iscrizioni squalificate non partecipano). */
     public List<Sottomissione> getSottomissioni() {
         return getIscrizioniConfermate().stream()
                 .map(Iscrizione::getSottomissione)
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    /** Richieste di supporto ancora aperte dei team iscritti. */
+    public List<RichiestaSupporto> getRichiesteAperte() {
+        return getIscrizioniConfermate().stream()
+                .flatMap(i -> i.getTeam().getRichieste().stream())
+                .filter(r -> r.getStato() == StatoRichiesta.APERTA)
+                .toList();
+    }
+
+    // ---------------------------------------------------------------- segnalazioni
+
+    public void aggiungiSegnalazione(Segnalazione segnalazione) {
+        segnalazioni.add(segnalazione);
     }
 
     public void verificaNonConcluso() {
@@ -257,6 +272,10 @@ public class Hackathon {
 
     public List<Iscrizione> getIscrizioni() {
         return Collections.unmodifiableList(iscrizioni);
+    }
+
+    public List<Segnalazione> getSegnalazioni() {
+        return Collections.unmodifiableList(segnalazioni);
     }
 
     @Override
