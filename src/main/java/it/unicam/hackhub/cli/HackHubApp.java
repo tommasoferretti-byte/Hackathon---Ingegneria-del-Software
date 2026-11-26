@@ -18,9 +18,9 @@ import java.util.List;
 /**
  * Strato di presentazione a riga di comando.
  * <p>
- * Esegue uno scenario completo che attraversa tutti i casi d'uso dell'iterazione 1, mostrando
+ * Esegue uno scenario completo che attraversa tutti i casi d'uso dell'iterazione 2, mostrando
  * sia i flussi principali sia alcuni flussi alternativi (errori attesi). Il tempo è simulato
- * con {@link Orologio} per far scattare la scadenza delle iscrizioni.
+ * con {@link Orologio} per far scattare le scadenze dell'hackathon.
  */
 public class HackHubApp {
 
@@ -63,26 +63,26 @@ public class HackHubApp {
         mentore3.setRuolo(RuoloUtente.MENTORE);
         hub.account().getAccount().forEach(u -> stampa(u.toString()));
 
+        titolo("Visualizza elenco hackathon (Visitatore)");
+        stampa(hub.hackathon().getElenco().isEmpty() ? "Non ci sono hackathon disponibili" : "");
+
         titolo("Crea hackathon (Organizzatore)");
         DatiHackathon dati = new DatiHackathon("HackHub Spring 2026",
                 "Progetti open source, team di massimo 3 persone, codice originale",
                 LocalDateTime.of(2026, 3, 10, 23, 59), LocalDate.of(2026, 3, 12), LocalDate.of(2026, 3, 14),
                 "Camerino", 1500.0, 3);
-        tenta("Creazione da un utente senza ruolo ORGANIZZATORE",
-                () -> hub.hackathon().creaHackathon(alice, dati, giudice, List.of(mentore1)));
         tenta("Creazione senza mentori", () -> hub.hackathon().creaHackathon(org, dati, giudice, List.of()));
-        Hackathon hackathon = hub.hackathon().creaHackathon(org, dati, giudice, List.of(mentore1, mentore2, mentore3));
-        stampa(hackathon.toString());
+        Hackathon hackathon = hub.hackathon().creaHackathon(org, dati, giudice, List.of(mentore1, mentore2));
+        hub.hackathon().aggiungiMentore(org, hackathon, mentore3);
+        stampa(hackathon.getDettagli());
 
         titolo("Crea team, Invita utente, Accetta/Rifiuta invito");
         Team alfa = hub.team().creaTeam(alice, "Alfa", "Sviluppo web");
-        hub.team().creaTeam(carla, "Beta", "Data science");
+        Team beta = hub.team().creaTeam(carla, "Beta", "Data science");
         hub.team().creaTeam(elena, "Gamma", "Mobile");
-        tenta("Nome del team già esistente", () -> hub.team().creaTeam(dario, "alfa", "x"));
         Invito invitoBruno = hub.team().invitaUtente(alice, "bruno");
         Invito invitoBrunoDaBeta = hub.team().invitaUtente(carla, "bruno@hackhub.it");
         tenta("Invito a un utente già invitato dallo stesso team", () -> hub.team().invitaUtente(alice, "bruno"));
-        tenta("Invito a un utente inesistente", () -> hub.team().invitaUtente(alice, "nessuno"));
         hub.team().accettaInvito(bruno, invitoBruno);
         stampa("Bruno accetta: " + invitoBruno + " | invito di Beta: " + invitoBrunoDaBeta.getStato().getNome());
         Invito invitoDario = hub.team().invitaUtente(carla, "dario");
@@ -93,22 +93,45 @@ public class HackHubApp {
         hub.team().creaTeam(dario, "Delta", "Cybersecurity");
         hub.team().getTeam().forEach(t -> stampa(t.toString()));
 
-        titolo("Lascia team");
-        tenta("Il Team leader lascia un team con altri membri", () -> hub.team().lasciaTeam(alice));
-        hub.team().lasciaTeam(dario);
-        stampa("Dario lascia Delta, che resta vuoto e viene eliminato: " + hub.team().getTeam().stream()
-                .map(Team::getNome).toList());
-
         titolo("Iscrive team");
         hub.team().iscriviTeam(alice, hackathon);
         hub.team().iscriviTeam(carla, hackathon);
+        hub.team().iscriviTeam(elena, hackathon);
         tenta("Iscrizione da un membro che non è Team leader", () -> hub.team().iscriviTeam(bruno, hackathon));
-        tenta("Team già iscritto", () -> hub.team().iscriviTeam(alice, hackathon));
-        impostaData(LocalDateTime.of(2026, 3, 11, 9, 0));
-        tenta("Iscrizione dopo la scadenza", () -> hub.team().iscriviTeam(elena, hackathon));
-        stampa("Team iscritti a " + hackathon.getNome() + ": "
-                + hackathon.getIscrizioniConfermate().stream().map(i -> i.getTeam().getNome()).toList());
-        stampa("Alfa: " + alfa);
+        tenta("Avanzare prima della scadenza delle iscrizioni", () -> hub.hackathon().avanzaStato(org, hackathon));
+
+        titolo("Gestisce stato Hackathon: IN_ISCRIZIONE -> IN_CORSO");
+        impostaData(LocalDateTime.of(2026, 3, 12, 9, 0));
+        tenta("Iscrizione dopo la scadenza", () -> hub.team().iscriviTeam(dario, hackathon));
+        hub.hackathon().avanzaStato(org, hackathon);
+        stampa("Stato: " + hackathon.getStato().getNome());
+        tenta("Lasciare il team durante l'hackathon", () -> hub.team().lasciaTeam(bruno));
+
+        titolo("Invia e Modifica sottomissione");
+        hub.sottomissioni().inviaSottomissione(bruno, "EcoTrack", "Monitoraggio consumi", "https://github.com/alfa/ecotrack");
+        hub.sottomissioni().inviaSottomissione(carla, "DataLens", "Dashboard open data", "https://github.com/beta/datalens");
+        hub.sottomissioni().inviaSottomissione(elena, "QuickApp", "App generata da template", "https://github.com/gamma/quickapp");
+        tenta("Link non valido", () -> hub.sottomissioni().modificaSottomissione(alice, "EcoTrack", "x", "repo"));
+        hub.sottomissioni().modificaSottomissione(alice, "EcoTrack 2.0", "Monitoraggio consumi con IA",
+                "https://github.com/alfa/ecotrack");
+        tenta("Visualizza sottomissioni senza essere staff", () -> hub.sottomissioni().getSottomissioni(dario, hackathon));
+        hub.sottomissioni().getSottomissioni(mentore1, hackathon).forEach(s -> stampa(s.getDettagli()));
+
+        titolo("Gestisce stato Hackathon: IN_CORSO -> IN_VALUTAZIONE");
+        tenta("Avanzare prima della data di fine", () -> hub.hackathon().avanzaStato(org, hackathon));
+        impostaData(LocalDateTime.of(2026, 3, 15, 9, 0));
+        tenta("Modifica dopo la scadenza", () -> hub.sottomissioni().modificaSottomissione(alice, "t", "d", "https://x.it"));
+        hub.hackathon().avanzaStato(org, hackathon);
+        stampa("Stato: " + hackathon.getStato().getNome());
+
+        titolo("Gestisce stato Hackathon: IN_VALUTAZIONE -> CONCLUSO");
+        hub.hackathon().avanzaStato(org, hackathon);
+        stampa(hackathon.getDettagli());
+        tenta("Aggiungere un mentore a un hackathon concluso", () -> hub.hackathon().aggiungiMentore(org, hackathon, mentore1));
+
+        titolo("Lascia team (dopo la conclusione)");
+        hub.team().lasciaTeam(bruno);
+        stampa("Bruno è libero: " + bruno.isLibero() + " | Alfa: " + alfa);
 
         titolo("Notifiche ricevute da Alice");
         alice.getNotifiche().forEach(n -> stampa("- " + n));
