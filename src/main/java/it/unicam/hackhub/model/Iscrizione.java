@@ -28,6 +28,10 @@ public class Iscrizione {
         this.stato = StatoIscrizione.CONFERMATA;
     }
 
+    public void squalifica() {
+        this.stato = StatoIscrizione.SQUALIFICATA;
+    }
+
     public void setSottomissione(Sottomissione sottomissione) {
         this.sottomissione = sottomissione;
     }

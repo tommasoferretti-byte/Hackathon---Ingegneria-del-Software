@@ -27,6 +27,7 @@ public class Team {
     private final List<Utente> membri = new ArrayList<>();
     private Utente leader;
     private final List<Iscrizione> iscrizioni = new ArrayList<>();
+    private final List<RichiestaSupporto> richieste = new ArrayList<>();
 
     public Team(String nome, String descrizione, Utente fondatore, int maxMembri) {
         this.idTeam = UUID.randomUUID();
@@ -110,11 +111,20 @@ public class Team {
         return getIscrizioneAttiva().isPresent();
     }
 
+    /** Vero se il team partecipa a un hackathon IN_CORSO. */
+    public boolean isIscrittoAHackathonInCorso() {
+        return getIscrizioneAttiva().map(i -> i.getHackathon().isInCorso()).orElse(false);
+    }
+
     /** Vero se l'hackathon a cui partecipa il team è già iniziato (IN_CORSO o IN_VALUTAZIONE). */
     public boolean isImpegnatoInHackathon() {
         return getIscrizioneAttiva()
                 .map(i -> i.getHackathon().isInCorso() || i.getHackathon().isInValutazione())
                 .orElse(false);
+    }
+
+    public void aggiungiRichiesta(RichiestaSupporto richiesta) {
+        richieste.add(richiesta);
     }
 
     /** Invia lo stesso messaggio a tutti i membri del team. */
@@ -156,6 +166,10 @@ public class Team {
 
     public List<Iscrizione> getIscrizioni() {
         return Collections.unmodifiableList(iscrizioni);
+    }
+
+    public List<RichiestaSupporto> getRichieste() {
+        return Collections.unmodifiableList(richieste);
     }
 
     @Override
