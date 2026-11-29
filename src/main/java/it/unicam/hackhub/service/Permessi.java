@@ -34,6 +34,13 @@ final class Permessi {
         }
     }
 
+    static void richiediMentore(Utente utente, Hackathon hackathon) {
+        richiediAutenticato(utente);
+        if (!hackathon.isMentore(utente)) {
+            throw new AccessoNegatoException("Solo i mentori dell'hackathon possono eseguire l'operazione");
+        }
+    }
+
     static Team richiediTeam(Utente utente) {
         richiediAutenticato(utente);
         if (utente.isLibero()) {
