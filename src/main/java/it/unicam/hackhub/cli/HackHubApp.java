@@ -4,7 +4,9 @@ import it.unicam.hackhub.exception.HackHubException;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Invito;
+import it.unicam.hackhub.model.RichiestaSupporto;
 import it.unicam.hackhub.model.RuoloUtente;
+import it.unicam.hackhub.model.Segnalazione;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.util.Orologio;
@@ -18,7 +20,7 @@ import java.util.List;
 /**
  * Strato di presentazione a riga di comando.
  * <p>
- * Esegue uno scenario completo che attraversa tutti i casi d'uso dell'iterazione 2, mostrando
+ * Esegue uno scenario completo che attraversa tutti i casi d'uso dell'iterazione 3, mostrando
  * sia i flussi principali sia alcuni flussi alternativi (errori attesi). Il tempo è simulato
  * con {@link Orologio} per far scattare le scadenze dell'hackathon.
  */
@@ -79,7 +81,7 @@ public class HackHubApp {
         titolo("Crea team, Invita utente, Accetta/Rifiuta invito");
         Team alfa = hub.team().creaTeam(alice, "Alfa", "Sviluppo web");
         Team beta = hub.team().creaTeam(carla, "Beta", "Data science");
-        hub.team().creaTeam(elena, "Gamma", "Mobile");
+        Team gamma = hub.team().creaTeam(elena, "Gamma", "Mobile");
         Invito invitoBruno = hub.team().invitaUtente(alice, "bruno");
         Invito invitoBrunoDaBeta = hub.team().invitaUtente(carla, "bruno@hackhub.it");
         tenta("Invito a un utente già invitato dallo stesso team", () -> hub.team().invitaUtente(alice, "bruno"));
@@ -116,6 +118,24 @@ public class HackHubApp {
                 "https://github.com/alfa/ecotrack");
         tenta("Visualizza sottomissioni senza essere staff", () -> hub.sottomissioni().getSottomissioni(dario, hackathon));
         hub.sottomissioni().getSottomissioni(mentore1, hackathon).forEach(s -> stampa(s.getDettagli()));
+
+        titolo("Crea/Visualizza richiesta di supporto e Pianifica call");
+        RichiestaSupporto richiesta = hub.supporto().creaRichiesta(carla, "Problemi con il deploy del backend");
+        hub.supporto().getRichiesteAperte(mentore1, hackathon).forEach(r -> stampa(r.toString()));
+        hub.supporto().prendiInCarico(mentore1, richiesta);
+        LocalDateTime slot = LocalDateTime.of(2026, 3, 12, 15, 0);
+        stampa(hub.supporto().pianificaCall(mentore1, richiesta, slot, 30).toString());
+        RichiestaSupporto altra = hub.supporto().creaRichiesta(alice, "Dubbi sul regolamento");
+        hub.supporto().prendiInCarico(mentore2, altra);
+        tenta("Call in uno slot occupato", () -> hub.supporto().pianificaCall(mentore2, altra, slot.plusMinutes(15), 30));
+
+        titolo("Segnala team, Visualizza segnalazioni, Squalifica team");
+        tenta("Segnalazione senza motivazione", () -> hub.supporto().segnalaTeam(mentore2, gamma, " "));
+        Segnalazione segnalazione = hub.supporto().segnalaTeam(mentore2, gamma,
+                "Codice non originale: il progetto è un template già pubblicato");
+        hub.supporto().getSegnalazioni(org, hackathon).forEach(s -> stampa(s.getDettagli()));
+        hub.supporto().squalificaTeam(org, segnalazione);
+        stampa("Iscrizione di Gamma: " + gamma.getIscrizioni().get(0).getStato());
 
         titolo("Gestisce stato Hackathon: IN_CORSO -> IN_VALUTAZIONE");
         tenta("Avanzare prima della data di fine", () -> hub.hackathon().avanzaStato(org, hackathon));
