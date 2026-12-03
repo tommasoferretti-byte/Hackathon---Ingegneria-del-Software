@@ -1,5 +1,7 @@
 package it.unicam.hackhub.controller;
 
+import it.unicam.hackhub.integrazione.calendar.GoogleCalendarAPI;
+import it.unicam.hackhub.integrazione.calendar.GoogleCalendarAdapter;
 import it.unicam.hackhub.model.Admin;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
@@ -8,11 +10,13 @@ import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.repository.InvitoRepository;
+import it.unicam.hackhub.repository.RichiestaSupportoRepository;
 import it.unicam.hackhub.repository.SottomissioneRepository;
 import it.unicam.hackhub.repository.TeamRepository;
 import it.unicam.hackhub.repository.UtenteRepository;
 import it.unicam.hackhub.repository.memoria.InMemoryHackathonRepository;
 import it.unicam.hackhub.repository.memoria.InMemoryInvitoRepository;
+import it.unicam.hackhub.repository.memoria.InMemoryRichiestaSupportoRepository;
 import it.unicam.hackhub.repository.memoria.InMemorySottomissioneRepository;
 import it.unicam.hackhub.repository.memoria.InMemoryTeamRepository;
 import it.unicam.hackhub.repository.memoria.InMemoryUtenteRepository;
@@ -43,6 +47,7 @@ abstract class ControllerTestSupport {
     protected final InvitoRepository inviti = new InMemoryInvitoRepository();
     protected final HackathonRepository hackathons = new InMemoryHackathonRepository();
     protected final SottomissioneRepository sottomissioni = new InMemorySottomissioneRepository();
+    protected final RichiestaSupportoRepository richieste = new InMemoryRichiestaSupportoRepository();
 
     protected final AccountController account = new AccountController(utenti);
     protected final TeamController teamController = new TeamController(teams, inviti, utenti, hackathons);
@@ -50,6 +55,8 @@ abstract class ControllerTestSupport {
             new HackathonController(hackathons, utenti);
     protected final SottomissioneController sottomissioneController =
             new SottomissioneController(sottomissioni, hackathons);
+    protected final SupportoController supportoController =
+            new SupportoController(richieste, hackathons, teams, new GoogleCalendarAdapter(new GoogleCalendarAPI()));
 
     protected Admin admin;
     protected Utente organizzatore;
