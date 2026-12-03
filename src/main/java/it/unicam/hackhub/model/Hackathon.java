@@ -1,6 +1,11 @@
 package it.unicam.hackhub.model;
 
 import it.unicam.hackhub.exception.HackHubException;
+import it.unicam.hackhub.model.stato.hackathon.ConclusoStato;
+import it.unicam.hackhub.model.stato.hackathon.InCorsoStato;
+import it.unicam.hackhub.model.stato.hackathon.InIscrizioneStato;
+import it.unicam.hackhub.model.stato.hackathon.InValutazioneStato;
+import it.unicam.hackhub.model.stato.hackathon.StatoHackathon;
 import it.unicam.hackhub.util.Orologio;
 
 import java.time.LocalDate;
@@ -14,8 +19,9 @@ import java.util.UUID;
 /**
  * Evento organizzato sulla piattaforma, con regolamento, date, luogo, premio e staff.
  * <p>
- * Un nuovo hackathon parte nello stato IN_ISCRIZIONE e raccoglie le iscrizioni dei team fino alla
- * scadenza. In questa iterazione lo stato è una semplice enumerazione ({@link StatoHackathon}).
+ * Contesto del pattern State: il ciclo di vita (IN_ISCRIZIONE, IN_CORSO, IN_VALUTAZIONE, CONCLUSO)
+ * è gestito da un oggetto {@link StatoHackathon}, a cui sono delegati l'iscrizione dei team,
+ * l'apertura delle sottomissioni e il passaggio di stato.
  */
 public class Hackathon {
 
@@ -45,7 +51,7 @@ public class Hackathon {
         this.premio = dati.premio();
         this.dimensioneMassimaTeam = dati.dimensioneMassimaTeam();
         this.organizzatore = organizzatore;
-        this.stato = StatoHackathon.IN_ISCRIZIONE;
+        this.stato = new InIscrizioneStato();
     }
 
     // ---------------------------------------------------------------- staff
@@ -56,19 +62,33 @@ public class Hackathon {
         this.mentori.addAll(mentori);
     }
 
+    public void aggiungiMentore(Utente mentore) {
+        if (isConcluso()) {
+            throw new HackHubException("L'hackathon è concluso");
+        }
+        if (mentori.contains(mentore)) {
+            throw new HackHubException("@" + mentore.getUsername() + " è già mentore dell'hackathon");
+        }
+        mentori.add(mentore);
+    }
+
     public boolean isOrganizzatore(Utente utente) {
         return organizzatore.equals(utente);
     }
 
-    // ---------------------------------------------------------------- iscrizioni
+    /** Vero se l'utente è organizzatore, giudice o mentore di questo hackathon. */
+    public boolean isStaff(Utente utente) {
+        return isOrganizzatore(utente) || (giudice != null && giudice.equals(utente)) || mentori.contains(utente);
+    }
+
+    // ---------------------------------------------------------------- iscrizioni (delegate allo stato)
 
     /**
-     * Iscrive un team: le iscrizioni devono essere aperte (stato IN_ISCRIZIONE e scadenza non trascorsa),
-     * il team non deve partecipare ad altri hackathon e non deve superare la dimensione massima.
-     * L'hackathon crea l'iscrizione perché ne registra l'elenco (GRASP Creator).
+     * Iscrive un team: la fase corrente stabilisce se l'iscrizione è consentita, poi si verifica la
+     * dimensione del team. L'hackathon crea l'iscrizione perché ne registra l'elenco (GRASP Creator).
      */
     public Iscrizione iscriviTeam(Team team) {
-        if (!isInIscrizione() || !verificaScadenzaIscrizioni() || isIscritto(team) || team.haIscrizioneAttiva()) {
+        if (!stato.iscriviTeam(this, team)) {
             throw new HackHubException("Iscrizione non possibile: iscrizioni chiuse, team già iscritto "
                     + "o impegnato in un altro hackathon");
         }
@@ -99,26 +119,48 @@ public class Hackathon {
         return iscrizioni.stream().anyMatch(i -> i.getTeam().equals(team));
     }
 
+    /** Iscrizione del team a questo hackathon. */
+    public Iscrizione getIscrizione(Team team) {
+        return iscrizioni.stream()
+                .filter(i -> i.getTeam().equals(team))
+                .findFirst()
+                .orElseThrow(() -> new HackHubException("Il team " + team.getNome() + " non è iscritto all'hackathon"));
+    }
+
     public List<Iscrizione> getIscrizioniConfermate() {
         return iscrizioni.stream().filter(Iscrizione::isConfermata).toList();
     }
 
-    // ---------------------------------------------------------------- stato
+    // ---------------------------------------------------------------- ciclo di vita
+
+    public void avanzaStato() {
+        stato.avanza(this);
+    }
+
+    /** Usato dagli stati concreti per effettuare la transizione. */
+    public void setStato(StatoHackathon stato) {
+        this.stato = stato;
+    }
+
+    /** Vero se i team possono inviare o modificare la sottomissione. */
+    public boolean isSottomissioneAperta() {
+        return stato.accettaSottomissioni(this);
+    }
 
     public boolean isInIscrizione() {
-        return stato == StatoHackathon.IN_ISCRIZIONE;
+        return stato instanceof InIscrizioneStato;
     }
 
     public boolean isInCorso() {
-        return stato == StatoHackathon.IN_CORSO;
+        return stato instanceof InCorsoStato;
     }
 
     public boolean isInValutazione() {
-        return stato == StatoHackathon.IN_VALUTAZIONE;
+        return stato instanceof InValutazioneStato;
     }
 
     public boolean isConcluso() {
-        return stato == StatoHackathon.CONCLUSO;
+        return stato instanceof ConclusoStato;
     }
 
     // ---------------------------------------------------------------- getter

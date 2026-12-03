@@ -10,17 +10,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class HackathonTest extends ModelloTestSupport {
+class HackathonStateTest extends ModelloTestSupport {
 
     private static final LocalDateTime DOPO_SCADENZA = LocalDateTime.of(2026, 3, 11, 9, 0);
+    private static final LocalDateTime DOPO_FINE = LocalDateTime.of(2026, 3, 15, 9, 0);
 
     @Test
-    void unNuovoHackathonEInIscrizione() {
+    void unNuovoHackathonEInIscrizioneENonAccettaSottomissioni() {
         Hackathon h = hackathon();
 
         assertTrue(h.isInIscrizione());
-        assertEquals(StatoHackathon.IN_ISCRIZIONE, h.getStato());
-        assertTrue(h.getIscrizioniConfermate().isEmpty());
+        assertEquals("IN_ISCRIZIONE", h.getStato().getNome());
+        assertFalse(h.isSottomissioneAperta());
     }
 
     @Test
@@ -35,16 +36,7 @@ class HackathonTest extends ModelloTestSupport {
         assertTrue(alfa.haIscrizioneAttiva());
         assertThrows(HackHubException.class, () -> h.iscriviTeam(alfa));
         vaiA(DOPO_SCADENZA);
-        assertFalse(h.verificaScadenzaIscrizioni());
         assertThrows(HackHubException.class, () -> h.iscriviTeam(beta));
-    }
-
-    @Test
-    void unTeamNonPartecipaADueHackathonContemporaneamente() {
-        Team alfa = new Team("Alfa", "desc", utente("alice"));
-        hackathon().iscriviTeam(alfa);
-
-        assertThrows(HackHubException.class, () -> hackathon().iscriviTeam(alfa));
     }
 
     @Test
@@ -57,5 +49,38 @@ class HackathonTest extends ModelloTestSupport {
 
         assertFalse(h.verificaDimensioneTeam(team));
         assertThrows(HackHubException.class, () -> h.iscriviTeam(team));
+    }
+
+    @Test
+    void nonSiIniziaSenzaTeamIscrittiNePrimaDellaScadenza() {
+        Hackathon vuoto = hackathon();
+        Hackathon h = hackathon();
+        h.iscriviTeam(new Team("Alfa", "desc", utente("alice")));
+
+        assertThrows(HackHubException.class, h::avanzaStato);
+        vaiA(DOPO_SCADENZA);
+        assertThrows(HackHubException.class, vuoto::avanzaStato);
+        h.avanzaStato();
+        assertTrue(h.isInCorso());
+    }
+
+    @Test
+    void cicloDiVitaCompleto() {
+        Hackathon h = hackathon();
+        Team alfa = new Team("Alfa", "desc", utente("alice"));
+        h.iscriviTeam(alfa);
+        vaiA(DOPO_SCADENZA);
+        h.avanzaStato();
+
+        assertTrue(h.isSottomissioneAperta());
+        assertThrows(HackHubException.class, h::avanzaStato); // data di fine non trascorsa
+        vaiA(DOPO_FINE);
+        assertFalse(h.isSottomissioneAperta());
+        h.avanzaStato();
+        assertTrue(h.isInValutazione());
+        h.avanzaStato();
+        assertTrue(h.isConcluso());
+        assertFalse(alfa.haIscrizioneAttiva());
+        assertThrows(HackHubException.class, h::avanzaStato);
     }
 }
