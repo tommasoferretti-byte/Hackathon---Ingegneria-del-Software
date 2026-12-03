@@ -1,0 +1,121 @@
+package it.unicam.hackhub;
+
+import it.unicam.hackhub.model.Admin;
+import it.unicam.hackhub.model.DatiHackathon;
+import it.unicam.hackhub.model.Hackathon;
+import it.unicam.hackhub.model.Invito;
+import it.unicam.hackhub.model.RuoloUtente;
+import it.unicam.hackhub.model.Team;
+import it.unicam.hackhub.model.Utente;
+import it.unicam.hackhub.util.Orologio;
+
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Demo a riga di comando: esegue uno scenario completo che attraversa tutti i casi d'uso
+ * dell'iterazione 1, mostrando anche i flussi alternativi (righe che iniziano con "x").
+ * Il tempo è simulato con {@link Orologio} per far scattare la scadenza delle iscrizioni.
+ */
+public final class HackHubApp {
+
+    private static final ZoneId ZONA = ZoneId.of("Europe/Rome");
+    private static final PrintStream OUT = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+
+    private HackHubApp() {
+    }
+
+    public static void main(String[] args) {
+        impostaData(LocalDateTime.of(2026, 3, 1, 10, 0));
+        Piattaforma hub = new Piattaforma(OUT);
+        Admin admin = hub.admin();
+
+        titolo("Registrazione e Login (Visitatore)");
+        Utente alice = hub.account().registra("Alice", "Rossi", "alice", "alice@hackhub.it", "password1");
+        Utente bruno = hub.account().registra("Bruno", "Bianchi", "bruno", "bruno@hackhub.it", "password2");
+        Utente carla = hub.account().registra("Carla", "Verdi", "carla", "carla@hackhub.it", "password3");
+        Utente dario = hub.account().registra("Dario", "Neri", "dario", "dario@hackhub.it", "password4");
+        hub.account().registra("Elena", "Gialli", "elena", "elena@hackhub.it", "password5");
+        Utente marco = hub.account().registra("Marco", "Blu", "marco", "marco@hackhub.it", "password6");
+        Utente giulia = hub.account().registra("Giulia", "Viola", "giulia", "giulia@hackhub.it", "password7");
+        Utente luca = hub.account().registra("Luca", "Grigi", "luca", "luca@hackhub.it", "password8");
+        Utente sara = hub.account().registra("Sara", "Marroni", "sara", "sara@hackhub.it", "password9");
+        hub.account().registra("Alice", "Rossi", "alice2", "alice@hackhub.it", "password1");
+        hub.account().registra("Zeno", "Bassi", "zeno", "zeno@hackhub.it", "corta");
+        hub.account().login("alice@hackhub.it", "sbagliata");
+        hub.account().login("alice@hackhub.it", "password1");
+
+        titolo("Gestisce privilegi account (Admin)");
+        hub.account().login(Piattaforma.EMAIL_ADMIN, Piattaforma.PASSWORD_ADMIN);
+        hub.amministrazione().modificaRuolo(admin, marco.getIdUtente(), RuoloUtente.ORGANIZZATORE);
+        hub.amministrazione().modificaRuolo(admin, giulia.getIdUtente(), RuoloUtente.GIUDICE);
+        hub.amministrazione().modificaRuolo(admin, luca.getIdUtente(), RuoloUtente.MENTORE);
+        hub.amministrazione().modificaRuolo(admin, sara.getIdUtente(), RuoloUtente.MENTORE);
+        hub.amministrazione().mostraAccount(admin);
+
+        titolo("Crea hackathon (Organizzatore)");
+        DatiHackathon dati = new DatiHackathon("HackHub Spring 2026",
+                "Progetti open source, team di massimo 3 persone, codice originale",
+                LocalDateTime.of(2026, 3, 10, 23, 59), LocalDate.of(2026, 3, 12), LocalDate.of(2026, 3, 14),
+                "Camerino", 1500.0, 3);
+        hub.hackathon().creaHackathon(alice, dati, giulia.getIdUtente(), List.of(luca.getIdUtente()));
+        hub.hackathon().creaHackathon(marco, new DatiHackathon("Date errate", "x", LocalDateTime.of(2026, 3, 20, 0, 0),
+                LocalDate.of(2026, 3, 12), LocalDate.of(2026, 3, 14), "Camerino", 100, 3),
+                giulia.getIdUtente(), List.of(luca.getIdUtente()));
+        Hackathon hackathon = hub.hackathon().creaHackathon(marco, dati, giulia.getIdUtente(), List.of(luca.getIdUtente()));
+        UUID idHackathon = hackathon.getIdHackathon();
+
+        titolo("Crea team, Invita utente, Accetta e Rifiuta invito");
+        hub.team().creaTeam(alice, "Alfa", "Sviluppo web");
+        hub.team().creaTeam(carla, "Beta", "Data science");
+        hub.team().creaTeam(dario, "alfa", "Nome già usato");
+        hub.team().creaTeam(luca, "Omega", "Membro dello staff");
+        Invito invitoAlfa = hub.team().invitaUtente(alice, "bruno@hackhub.it");
+        hub.team().invitaUtente(carla, "bruno@hackhub.it");
+        hub.team().invitaUtente(alice, "nessuno@hackhub.it");
+        hub.team().mostraInviti(bruno);
+        hub.team().accettaInvito(bruno, invitoAlfa.getIdInvito());
+        hub.team().mostraInviti(bruno);
+        Invito invitoDario = hub.team().invitaUtente(carla, "dario@hackhub.it");
+        hub.team().rifiutaInvito(dario, invitoDario.getIdInvito());
+        hub.team().accettaInvito(dario, invitoDario.getIdInvito());
+        hub.amministrazione().modificaRuolo(admin, bruno.getIdUtente(), RuoloUtente.MENTORE);
+
+        titolo("Lascia team");
+        hub.team().creaTeam(dario, "Delta", "Cybersecurity");
+        hub.team().lasciaTeam(dario);
+        hub.team().mostraTeam();
+
+        titolo("Iscrive team (Team leader)");
+        hub.team().iscriviTeam(bruno, idHackathon);
+        hub.team().iscriviTeam(alice, idHackathon);
+        hub.team().iscriviTeam(carla, idHackathon);
+        hub.team().iscriviTeam(alice, idHackathon);
+        hub.team().lasciaTeam(bruno);
+
+        titolo("Iscrizione dopo la scadenza");
+        impostaData(LocalDateTime.of(2026, 3, 11, 9, 0));
+        hub.team().creaTeam(dario, "Epsilon", "Iscrizione in ritardo");
+        hub.team().iscriviTeam(dario, idHackathon);
+        hub.team().mostraTeam();
+        OUT.println("      " + hackathon + " | team iscritti: " + hackathon.getIscrizioniConfermate().size());
+
+        Orologio.ripristina();
+    }
+
+    private static void titolo(String testo) {
+        OUT.println();
+        OUT.println("=== " + testo);
+    }
+
+    private static void impostaData(LocalDateTime data) {
+        Orologio.imposta(Clock.fixed(data.atZone(ZONA).toInstant(), ZONA));
+        OUT.println("  ..  data simulata: " + data);
+    }
+}
