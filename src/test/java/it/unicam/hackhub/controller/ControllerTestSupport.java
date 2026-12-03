@@ -8,10 +8,12 @@ import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.repository.InvitoRepository;
+import it.unicam.hackhub.repository.SottomissioneRepository;
 import it.unicam.hackhub.repository.TeamRepository;
 import it.unicam.hackhub.repository.UtenteRepository;
 import it.unicam.hackhub.repository.memoria.InMemoryHackathonRepository;
 import it.unicam.hackhub.repository.memoria.InMemoryInvitoRepository;
+import it.unicam.hackhub.repository.memoria.InMemorySottomissioneRepository;
 import it.unicam.hackhub.repository.memoria.InMemoryTeamRepository;
 import it.unicam.hackhub.repository.memoria.InMemoryUtenteRepository;
 import it.unicam.hackhub.util.Cifratura;
@@ -40,11 +42,14 @@ abstract class ControllerTestSupport {
     protected final TeamRepository teams = new InMemoryTeamRepository();
     protected final InvitoRepository inviti = new InMemoryInvitoRepository();
     protected final HackathonRepository hackathons = new InMemoryHackathonRepository();
+    protected final SottomissioneRepository sottomissioni = new InMemorySottomissioneRepository();
 
     protected final AccountController account = new AccountController(utenti);
     protected final TeamController teamController = new TeamController(teams, inviti, utenti, hackathons);
     protected final HackathonController hackathonController =
             new HackathonController(hackathons, utenti);
+    protected final SottomissioneController sottomissioneController =
+            new SottomissioneController(sottomissioni, hackathons);
 
     protected Admin admin;
     protected Utente organizzatore;
@@ -97,5 +102,14 @@ abstract class ControllerTestSupport {
             teamController.accettaInvito(membro, teamController.invitaUtente(leader, membro.getEmail()).getIdInvito());
         }
         return team;
+    }
+
+    /** Porta l'hackathon in corso con il team indicato iscritto. */
+    protected Hackathon hackathonInCorso(Team team) {
+        Hackathon hackathon = creaHackathon();
+        teamController.iscriviTeam(team.getLeader(), hackathon.getIdHackathon());
+        vaiA(DOPO_SCADENZA_ISCRIZIONI.plusDays(1));
+        hackathonController.avanzaStato(organizzatore, hackathon.getIdHackathon());
+        return hackathon;
     }
 }
