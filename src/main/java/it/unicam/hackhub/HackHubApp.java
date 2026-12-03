@@ -20,8 +20,8 @@ import java.util.UUID;
 
 /**
  * Demo a riga di comando: esegue uno scenario completo che attraversa tutti i casi d'uso
- * dell'iterazione 1, mostrando anche i flussi alternativi (righe che iniziano con "x").
- * Il tempo è simulato con {@link Orologio} per far scattare la scadenza delle iscrizioni.
+ * dell'iterazione 2, mostrando anche i flussi alternativi (righe che iniziano con "x").
+ * Il tempo è simulato con {@link Orologio} per far scattare le scadenze dell'hackathon.
  */
 public final class HackHubApp {
 
@@ -71,6 +71,15 @@ public final class HackHubApp {
         Hackathon hackathon = hub.hackathon().creaHackathon(marco, dati, giulia.getIdUtente(), List.of(luca.getIdUtente()));
         UUID idHackathon = hackathon.getIdHackathon();
 
+        titolo("Visualizza elenco e dettagli hackathon (Visitatore)");
+        hub.hackathon().mostraElenco();
+        hub.hackathon().mostraDettagli(idHackathon);
+        hub.hackathon().mostraDettagli(UUID.randomUUID());
+
+        titolo("Aggiunge mentore (Organizzatore)");
+        hub.hackathon().aggiungiMentore(marco, idHackathon, sara.getIdUtente());
+        hub.hackathon().aggiungiMentore(marco, idHackathon, bruno.getIdUtente());
+
         titolo("Crea team, Invita utente, Accetta e Rifiuta invito");
         hub.team().creaTeam(alice, "Alfa", "Sviluppo web");
         hub.team().creaTeam(carla, "Beta", "Data science");
@@ -99,12 +108,30 @@ public final class HackHubApp {
         hub.team().iscriviTeam(alice, idHackathon);
         hub.team().lasciaTeam(bruno);
 
-        titolo("Iscrizione dopo la scadenza");
-        impostaData(LocalDateTime.of(2026, 3, 11, 9, 0));
-        hub.team().creaTeam(dario, "Epsilon", "Iscrizione in ritardo");
-        hub.team().iscriviTeam(dario, idHackathon);
-        hub.team().mostraTeam();
-        OUT.println("      " + hackathon + " | team iscritti: " + hackathon.getIscrizioniConfermate().size());
+        titolo("Gestisce stato Hackathon: inizio");
+        hub.hackathon().avanzaStato(marco, idHackathon);
+        impostaData(LocalDateTime.of(2026, 3, 12, 9, 0));
+        hub.hackathon().avanzaStato(marco, idHackathon);
+
+        titolo("Invia, Modifica e Visualizza sottomissione");
+        hub.sottomissioni().inviaSottomissione(bruno, "EcoTrack",
+                "Monitoraggio dei consumi domestici", "https://github.com/alfa/ecotrack");
+        hub.sottomissioni().inviaSottomissione(alice, "EcoTrack bis", "Seconda consegna", "https://github.com/alfa/bis");
+        hub.sottomissioni().modificaSottomissione(alice, "EcoTrack", "Monitoraggio dei consumi con previsioni IA",
+                "https://github.com/alfa/ecotrack");
+        hub.sottomissioni().inviaSottomissione(carla, "DataViz", "Dashboard open data", "github.com/beta");
+        hub.sottomissioni().inviaSottomissione(carla, "DataViz", "Dashboard open data", "https://github.com/beta/dataviz");
+        hub.sottomissioni().mostraSottomissioni(alice, idHackathon);
+        hub.sottomissioni().mostraSottomissioni(sara, idHackathon);
+
+        titolo("Gestisce stato Hackathon: fine, valutazione e conclusione");
+        hub.hackathon().avanzaStato(marco, idHackathon);
+        impostaData(LocalDateTime.of(2026, 3, 15, 9, 0));
+        hub.sottomissioni().modificaSottomissione(alice, "Tardi", "Fuori tempo", "https://github.com/alfa/tardi");
+        hub.hackathon().avanzaStato(marco, idHackathon);
+        hub.hackathon().avanzaStato(marco, idHackathon);
+        hub.hackathon().mostraDettagli(idHackathon);
+        hub.hackathon().mostraElenco();
 
         Orologio.ripristina();
     }
