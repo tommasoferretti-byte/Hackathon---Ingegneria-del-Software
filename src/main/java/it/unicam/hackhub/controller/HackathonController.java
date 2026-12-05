@@ -2,11 +2,17 @@ package it.unicam.hackhub.controller;
 
 import it.unicam.hackhub.exception.AccessoNegatoException;
 import it.unicam.hackhub.exception.HackHubException;
+import it.unicam.hackhub.integrazione.pagamento.PagamentoService;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
+import it.unicam.hackhub.model.Iscrizione;
+import it.unicam.hackhub.model.Pagamento;
 import it.unicam.hackhub.model.RuoloUtente;
+import it.unicam.hackhub.model.Sottomissione;
+import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.repository.HackathonRepository;
+import it.unicam.hackhub.repository.SottomissioneRepository;
 import it.unicam.hackhub.repository.UtenteRepository;
 import it.unicam.hackhub.util.Validazione;
 
@@ -16,16 +22,22 @@ import java.util.UUID;
 
 /**
  * Controller (GRASP) dei casi d'uso sugli hackathon: Crea hackathon, Visualizza elenco e dettagli,
- * Aggiunge mentore e Gestisce stato Hackathon.
+ * Aggiunge mentore, Gestisce stato Hackathon, Proclama team vincitore (con Eroga premio) ed
+ * Elimina Hackathon.
  */
 public class HackathonController {
 
     private final HackathonRepository hackathonRepository;
     private final UtenteRepository utenteRepository;
+    private final SottomissioneRepository sottomissioneRepository;
+    private final PagamentoService pagamentoService;
 
-    public HackathonController(HackathonRepository hackathonRepository, UtenteRepository utenteRepository) {
+    public HackathonController(HackathonRepository hackathonRepository, UtenteRepository utenteRepository,
+                               SottomissioneRepository sottomissioneRepository, PagamentoService pagamentoService) {
         this.hackathonRepository = hackathonRepository;
         this.utenteRepository = utenteRepository;
+        this.sottomissioneRepository = sottomissioneRepository;
+        this.pagamentoService = pagamentoService;
     }
 
     /** Caso d'uso Crea hackathon: l'organizzatore indica i dati, il giudice e almeno un mentore. */
@@ -81,6 +93,59 @@ public class HackathonController {
         richiediOrganizzatore(organizzatore, hackathon);
         hackathon.avanzaStato();
         return hackathonRepository.salva(hackathon);
+    }
+
+    /**
+     * Caso d'uso Proclama team vincitore: possibile quando tutte le sottomissioni sono valutate.
+     * Include Eroga premio: il premio viene versato al Team leader tramite il Sistema di Pagamento;
+     * se il pagamento va a buon fine l'hackathon si conclude. Senza premio non c'è alcun pagamento
+     * e il metodo restituisce {@code null}.
+     */
+    public Pagamento proclamaVincitore(Utente organizzatore, UUID idHackathon, UUID idTeam) {
+        Hackathon hackathon = trovaHackathon(idHackathon);
+        richiediOrganizzatore(organizzatore, hackathon);
+        if (!hackathon.isInValutazione()) {
+            throw new HackHubException("Proclamazione non possibile: l'hackathon non è in valutazione");
+        }
+        List<Sottomissione> sottomissioni = sottomissioneRepository.trovaPerHackathon(hackathon);
+        if (sottomissioni.isEmpty() || !sottomissioni.stream().allMatch(Sottomissione::isValutata)) {
+            throw new HackHubException("Proclamazione non possibile: non tutte le sottomissioni sono valutate");
+        }
+        Team vincitore = hackathon.getIscrizioniConfermate().stream()
+                .map(Iscrizione::getTeam)
+                .filter(t -> t.getIdTeam().equals(idTeam))
+                .findFirst()
+                .orElseThrow(() -> new HackHubException("Il team indicato non partecipa all'hackathon"));
+        hackathon.setVincitore(vincitore);
+        if (hackathon.getPremio() <= 0) {
+            hackathon.avanzaStato();
+            hackathonRepository.salva(hackathon);
+            return null;
+        }
+        Pagamento pagamento = pagamentoService.erogaPremio(vincitore.getLeader(), hackathon.getPremio());
+        hackathon.setPagamento(pagamento);
+        if (!pagamento.isEseguito()) {
+            hackathon.setVincitore(null);
+            hackathonRepository.salva(hackathon);
+            throw new HackHubException("Pagamento rifiutato: premio non erogato (IUV " + pagamento.getIuv() + ")");
+        }
+        hackathon.avanzaStato();
+        hackathonRepository.salva(hackathon);
+        return pagamento;
+    }
+
+    /**
+     * Caso d'uso Elimina Hackathon: l'organizzatore elimina un hackathon non ancora iniziato;
+     * le iscrizioni dei team vengono annullate.
+     */
+    public void eliminaHackathon(Utente organizzatore, UUID idHackathon) {
+        Hackathon hackathon = trovaHackathon(idHackathon);
+        richiediOrganizzatore(organizzatore, hackathon);
+        if (!hackathon.isEliminabile()) {
+            throw new HackHubException("Impossibile eliminare l'hackathon: è già iniziato");
+        }
+        hackathon.elimina();
+        hackathonRepository.elimina(hackathon);
     }
 
     void validaDati(DatiHackathon dati) {

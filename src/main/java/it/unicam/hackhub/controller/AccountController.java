@@ -9,15 +9,19 @@ import it.unicam.hackhub.repository.UtenteRepository;
 import it.unicam.hackhub.util.Cifratura;
 import it.unicam.hackhub.util.Validazione;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Controller (GRASP) dei casi d'uso sugli account: Registrazione, Login e Gestisce privilegi account.
+ * Controller (GRASP) dei casi d'uso sugli account: Registrazione, Login, Logout,
+ * Gestisce il proprio profilo e Gestisce privilegi account.
  */
 public class AccountController {
 
     private final UtenteRepository utenteRepository;
+    private final Set<Utente> sessioniAttive = new HashSet<>();
 
     public AccountController(UtenteRepository utenteRepository) {
         this.utenteRepository = utenteRepository;
@@ -46,7 +50,44 @@ public class AccountController {
         if (!utente.verificaPassword(password)) {
             throw new HackHubException("Credenziali errate");
         }
+        sessioniAttive.add(utente);
         return utente;
+    }
+
+    /** Caso d'uso Logout: la sessione dell'utente viene chiusa. */
+    public void logout(Utente utente) {
+        sessioniAttive.remove(utente);
+    }
+
+    public boolean isAutenticato(Utente utente) {
+        return sessioniAttive.contains(utente);
+    }
+
+    /**
+     * Caso d'uso Gestisce il proprio profilo: aggiorna nome, cognome e username e, se indicata,
+     * la password (che richiede la password attuale).
+     */
+    public Utente modificaProfilo(Utente utente, String nome, String cognome, String username,
+                                  String passwordAttuale, String nuovaPassword) {
+        Validazione.richiesto(nome, "nome");
+        Validazione.richiesto(cognome, "cognome");
+        Validazione.richiesto(username, "username");
+        verificaUsernameUnivoco(utente, username);
+        boolean cambioPassword = nuovaPassword != null && !nuovaPassword.isBlank();
+        if (cambioPassword) {
+            if (!utente.verificaPassword(passwordAttuale)) {
+                throw new HackHubException("Password attuale errata");
+            }
+            if (!Validazione.isPasswordValida(nuovaPassword)) {
+                throw new HackHubException("La nuova password deve avere almeno "
+                        + Validazione.LUNGHEZZA_MINIMA_PASSWORD + " caratteri");
+            }
+        }
+        utente.aggiornaProfilo(nome, cognome, username);
+        if (cambioPassword) {
+            utente.setPassword(cifraPassword(nuovaPassword));
+        }
+        return utenteRepository.salva(utente);
     }
 
     /** Elenco degli account, consultabile dall'Admin. */
@@ -78,6 +119,12 @@ public class AccountController {
 
     private boolean verificaDati(String email, String password) {
         return Validazione.isEmailValida(email) && Validazione.isPasswordValida(password);
+    }
+
+    private void verificaUsernameUnivoco(Utente utente, String username) {
+        if (!utente.getUsername().equalsIgnoreCase(username) && utenteRepository.esisteUsername(username)) {
+            throw new HackHubException("Username già in uso");
+        }
     }
 
     private String cifraPassword(String password) {

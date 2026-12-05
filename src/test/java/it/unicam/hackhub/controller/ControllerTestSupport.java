@@ -2,6 +2,8 @@ package it.unicam.hackhub.controller;
 
 import it.unicam.hackhub.integrazione.calendar.GoogleCalendarAPI;
 import it.unicam.hackhub.integrazione.calendar.GoogleCalendarAdapter;
+import it.unicam.hackhub.integrazione.pagamento.PagoPAAPI;
+import it.unicam.hackhub.integrazione.pagamento.PagoPAAdapter;
 import it.unicam.hackhub.model.Admin;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
@@ -52,7 +54,7 @@ abstract class ControllerTestSupport {
     protected final AccountController account = new AccountController(utenti);
     protected final TeamController teamController = new TeamController(teams, inviti, utenti, hackathons);
     protected final HackathonController hackathonController =
-            new HackathonController(hackathons, utenti);
+            new HackathonController(hackathons, utenti, sottomissioni, new PagoPAAdapter(new PagoPAAPI()));
     protected final SottomissioneController sottomissioneController =
             new SottomissioneController(sottomissioni, hackathons);
     protected final SupportoController supportoController =
