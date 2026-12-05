@@ -53,6 +53,10 @@ public class TeamView extends View {
         return esegui(() -> controller.iscriviTeam(leader, idHackathon), "team iscritto");
     }
 
+    public boolean eliminaTeam(Utente leader) {
+        return esegui(() -> controller.eliminaTeam(leader), "team eliminato");
+    }
+
     public void mostraTeam() {
         controller.getTeam().forEach(t -> mostra(t.toString()));
     }

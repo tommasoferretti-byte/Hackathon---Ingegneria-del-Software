@@ -3,6 +3,7 @@ package it.unicam.hackhub.view;
 import it.unicam.hackhub.controller.SottomissioneController;
 import it.unicam.hackhub.model.Sottomissione;
 import it.unicam.hackhub.model.Utente;
+import it.unicam.hackhub.model.Valutazione;
 
 import java.io.PrintStream;
 import java.util.List;
@@ -37,5 +38,10 @@ public class SottomissioneView extends View {
             sottomissioni.forEach(s -> mostra("- " + s));
         }
         return sottomissioni;
+    }
+
+    public Valutazione valutaSottomissione(Utente giudice, UUID idSottomissione, String giudizio, int punteggio) {
+        return esegui(() -> controller.valutaSottomissione(giudice, idSottomissione, giudizio, punteggio),
+                "valutazione registrata");
     }
 }

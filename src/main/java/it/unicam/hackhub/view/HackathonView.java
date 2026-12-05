@@ -1,9 +1,11 @@
 package it.unicam.hackhub.view;
 
 import it.unicam.hackhub.controller.HackathonController;
+import it.unicam.hackhub.exception.HackHubException;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Iscrizione;
+import it.unicam.hackhub.model.Pagamento;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 
@@ -47,6 +49,9 @@ public class HackathonView extends View {
                     + " | mentori " + h.getMentori().stream().map(m -> "@" + m.getUsername()).toList());
             mostra("Team iscritti: " + h.getIscrizioniConfermate().stream()
                     .map(Iscrizione::getTeam).map(Team::getNome).toList());
+            if (h.getVincitore() != null) {
+                mostra("Vincitore: " + h.getVincitore().getNome());
+            }
         }
         return h;
     }
@@ -61,5 +66,23 @@ public class HackathonView extends View {
             mostra(h.getNome() + " è ora " + h.getStato().getNome());
         }
         return h;
+    }
+
+    public Pagamento proclamaVincitore(Utente organizzatore, UUID idHackathon, UUID idTeam) {
+        try {
+            Pagamento pagamento = controller.proclamaVincitore(organizzatore, idHackathon, idTeam);
+            mostraConferma("vincitore proclamato");
+            if (pagamento != null) {
+                mostraConferma("premio erogato: " + pagamento);
+            }
+            return pagamento;
+        } catch (HackHubException e) {
+            mostraErrore(e.getMessage());
+            return null;
+        }
+    }
+
+    public boolean eliminaHackathon(Utente organizzatore, UUID idHackathon) {
+        return esegui(() -> controller.eliminaHackathon(organizzatore, idHackathon), "hackathon eliminato");
     }
 }

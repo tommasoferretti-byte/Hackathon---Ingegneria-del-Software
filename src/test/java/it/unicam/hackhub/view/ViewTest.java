@@ -12,6 +12,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -43,6 +44,18 @@ class ViewTest {
         assertTrue(output().contains("OK  registrazione completata"));
         assertTrue(output().contains("x   Email o username già registrati"));
         assertTrue(output().contains("x   Credenziali errate"));
+    }
+
+    @Test
+    void ilLogoutNonConfermatoMantieneLaSessione() {
+        Utente alice = hub.account().registra("Alice", "Rossi", "alice", "alice@test.it", "password1");
+        hub.account().login("alice@test.it", "password1");
+
+        assertFalse(hub.account().logout(alice, false));
+        assertTrue(hub.accountController().isAutenticato(alice));
+        assertTrue(hub.account().logout(alice, true));
+        assertFalse(hub.accountController().isAutenticato(alice));
+        assertTrue(output().contains("sessione mantenuta"));
     }
 
     @Test

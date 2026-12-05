@@ -7,6 +7,7 @@ import it.unicam.hackhub.model.Invito;
 import it.unicam.hackhub.model.RichiestaSupporto;
 import it.unicam.hackhub.model.RuoloUtente;
 import it.unicam.hackhub.model.Segnalazione;
+import it.unicam.hackhub.model.Sottomissione;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.util.Orologio;
@@ -22,7 +23,7 @@ import java.util.UUID;
 
 /**
  * Demo a riga di comando: esegue uno scenario completo che attraversa tutti i casi d'uso
- * dell'iterazione 3, mostrando anche i flussi alternativi (righe che iniziano con "x").
+ * dell'iterazione 4, mostrando anche i flussi alternativi (righe che iniziano con "x").
  * Il tempo è simulato con {@link Orologio} per far scattare le scadenze dell'hackathon.
  */
 public final class HackHubApp {
@@ -43,7 +44,7 @@ public final class HackHubApp {
         Utente bruno = hub.account().registra("Bruno", "Bianchi", "bruno", "bruno@hackhub.it", "password2");
         Utente carla = hub.account().registra("Carla", "Verdi", "carla", "carla@hackhub.it", "password3");
         Utente dario = hub.account().registra("Dario", "Neri", "dario", "dario@hackhub.it", "password4");
-        hub.account().registra("Elena", "Gialli", "elena", "elena@hackhub.it", "password5");
+        Utente elena = hub.account().registra("Elena", "Gialli", "elena", "elena@hackhub.it", "password5");
         Utente marco = hub.account().registra("Marco", "Blu", "marco", "marco@hackhub.it", "password6");
         Utente giulia = hub.account().registra("Giulia", "Viola", "giulia", "giulia@hackhub.it", "password7");
         Utente luca = hub.account().registra("Luca", "Grigi", "luca", "luca@hackhub.it", "password8");
@@ -98,9 +99,11 @@ public final class HackHubApp {
         hub.team().accettaInvito(dario, invitoDario.getIdInvito());
         hub.amministrazione().modificaRuolo(admin, bruno.getIdUtente(), RuoloUtente.MENTORE);
 
-        titolo("Lascia team");
+        titolo("Lascia team ed Elimina team");
         hub.team().creaTeam(dario, "Delta", "Cybersecurity");
         hub.team().lasciaTeam(dario);
+        hub.team().creaTeam(elena, "Gamma", "Mobile");
+        hub.team().eliminaTeam(elena);
         hub.team().mostraTeam();
 
         titolo("Iscrive team (Team leader)");
@@ -111,13 +114,21 @@ public final class HackHubApp {
         hub.team().iscriviTeam(alice, idHackathon);
         hub.team().lasciaTeam(bruno);
 
+        titolo("Elimina Hackathon (Organizzatore)");
+        Hackathon annullato = hub.hackathon().creaHackathon(marco, new DatiHackathon("Hackathon annullato",
+                "Regolamento", LocalDateTime.of(2026, 4, 1, 23, 59), LocalDate.of(2026, 4, 3), LocalDate.of(2026, 4, 4),
+                "Macerata", 500, 4), giulia.getIdUtente(), List.of(sara.getIdUtente()));
+        hub.hackathon().eliminaHackathon(alice, annullato.getIdHackathon());
+        hub.hackathon().eliminaHackathon(marco, annullato.getIdHackathon());
+
         titolo("Gestisce stato Hackathon: inizio");
         hub.hackathon().avanzaStato(marco, idHackathon);
         impostaData(LocalDateTime.of(2026, 3, 12, 9, 0));
         hub.hackathon().avanzaStato(marco, idHackathon);
+        hub.hackathon().eliminaHackathon(marco, idHackathon);
 
         titolo("Invia, Modifica e Visualizza sottomissione");
-        hub.sottomissioni().inviaSottomissione(bruno, "EcoTrack",
+        Sottomissione eco = hub.sottomissioni().inviaSottomissione(bruno, "EcoTrack",
                 "Monitoraggio dei consumi domestici", "https://github.com/alfa/ecotrack");
         hub.sottomissioni().inviaSottomissione(alice, "EcoTrack bis", "Seconda consegna", "https://github.com/alfa/bis");
         hub.sottomissioni().modificaSottomissione(alice, "EcoTrack", "Monitoraggio dei consumi con previsioni IA",
@@ -147,13 +158,30 @@ public final class HackHubApp {
         hub.supporto().squalificaTeam(marco, idHackathon, segnalazione.getIdSegnalazione());
         hub.sottomissioni().mostraSottomissioni(giulia, idHackathon);
 
-        titolo("Gestisce stato Hackathon: fine, valutazione e conclusione");
+        titolo("Gestisce stato Hackathon: fine e valutazione");
         hub.hackathon().avanzaStato(marco, idHackathon);
         impostaData(LocalDateTime.of(2026, 3, 15, 9, 0));
         hub.sottomissioni().modificaSottomissione(alice, "Tardi", "Fuori tempo", "https://github.com/alfa/tardi");
         hub.hackathon().avanzaStato(marco, idHackathon);
         hub.hackathon().avanzaStato(marco, idHackathon);
+
+        titolo("Valuta sottomissione (Giudice)");
+        hub.sottomissioni().valutaSottomissione(luca, eco.getIdSottomissione(), "Ottimo", 9);
+        hub.sottomissioni().valutaSottomissione(giulia, eco.getIdSottomissione(), "Ottimo", 12);
+        hub.sottomissioni().valutaSottomissione(giulia, eco.getIdSottomissione(),
+                "Idea solida, ben realizzata e documentata", 9);
+
+        titolo("Proclama team vincitore ed Eroga premio (Organizzatore)");
+        hub.hackathon().proclamaVincitore(marco, idHackathon, beta.getIdTeam());
+        hub.hackathon().proclamaVincitore(marco, idHackathon, alfa.getIdTeam());
         hub.hackathon().mostraDettagli(idHackathon);
+
+        titolo("Gestisce il proprio profilo e Logout");
+        hub.account().modificaProfilo(alice, "Alice", "Rossi", "carla", null, null);
+        hub.account().modificaProfilo(alice, "Alice", "Rossi", "alice.r", "sbagliata", "nuovapassword");
+        hub.account().modificaProfilo(alice, "Alice", "Rossi", "alice.r", "password1", "nuovapassword");
+        hub.account().logout(alice, false);
+        hub.account().logout(alice, true);
         hub.hackathon().mostraElenco();
 
         Orologio.ripristina();
