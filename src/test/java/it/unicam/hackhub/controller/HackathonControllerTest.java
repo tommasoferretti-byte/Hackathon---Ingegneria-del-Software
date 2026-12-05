@@ -4,7 +4,11 @@ import it.unicam.hackhub.exception.AccessoNegatoException;
 import it.unicam.hackhub.exception.HackHubException;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
+import it.unicam.hackhub.model.Pagamento;
 import it.unicam.hackhub.model.RuoloUtente;
+import it.unicam.hackhub.model.Sottomissione;
+import it.unicam.hackhub.model.StatoIscrizione;
+import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +29,7 @@ class HackathonControllerTest extends ControllerTestSupport {
         Hackathon hackathon = creaHackathon();
 
         assertTrue(hackathon.isInIscrizione());
-        assertSame(giudice, hackathon.getGiudice());
+        assertTrue(hackathon.isGiudice(giudice));
         assertTrue(hackathon.isMentore(mentore));
         assertEquals(List.of(hackathon), hackathonController.getElenco());
         assertSame(hackathon, hackathonController.getDettagli(hackathon.getIdHackathon()));
@@ -63,5 +67,49 @@ class HackathonControllerTest extends ControllerTestSupport {
         hackathonController.aggiungiMentore(organizzatore, hackathon.getIdHackathon(), nuovo.getIdUtente());
 
         assertTrue(hackathon.isMentore(nuovo));
+    }
+
+    @Test
+    void proclamazioneDelVincitoreConErogazioneDelPremio() {
+        Utente alice = registra("alice");
+        Team alfa = teamController.creaTeam(alice, "Alfa", "desc");
+        Hackathon hackathon = hackathonInCorso(alfa);
+        UUID id = hackathon.getIdHackathon();
+        Sottomissione sub = sottomissioneController.inviaSottomissione(alice, "T", "D", "https://github.com/alfa");
+
+        assertThrows(HackHubException.class, () -> hackathonController.proclamaVincitore(organizzatore, id, alfa.getIdTeam()));
+        vaiA(DOPO_FINE);
+        hackathonController.avanzaStato(organizzatore, id);
+        assertThrows(HackHubException.class, () -> hackathonController.proclamaVincitore(organizzatore, id, alfa.getIdTeam()));
+        sottomissioneController.valutaSottomissione(giudice, sub.getIdSottomissione(), "Ottimo", 9);
+        assertThrows(AccessoNegatoException.class, () -> hackathonController.proclamaVincitore(alice, id, alfa.getIdTeam()));
+
+        Pagamento pagamento = hackathonController.proclamaVincitore(organizzatore, id, alfa.getIdTeam());
+
+        assertTrue(pagamento.isEseguito());
+        assertEquals(1000, pagamento.getImporto());
+        assertEquals(17, pagamento.getIuv().length());
+        assertSame(alfa, hackathon.getVincitore());
+        assertTrue(hackathon.isConcluso());
+    }
+
+    @Test
+    void eliminaSoloUnHackathonNonIniziatoAnnullandoLeIscrizioni() {
+        Utente alice = registra("alice");
+        Team alfa = teamController.creaTeam(alice, "Alfa", "desc");
+        Hackathon hackathon = creaHackathon();
+        teamController.iscriviTeam(alice, hackathon.getIdHackathon());
+        Utente altroOrg = registra("altroOrg", RuoloUtente.ORGANIZZATORE);
+
+        assertThrows(AccessoNegatoException.class,
+                () -> hackathonController.eliminaHackathon(altroOrg, hackathon.getIdHackathon()));
+        hackathonController.eliminaHackathon(organizzatore, hackathon.getIdHackathon());
+
+        assertTrue(hackathonController.getElenco().isEmpty());
+        assertEquals(StatoIscrizione.ANNULLATA, alfa.getIscrizioni().get(0).getStato());
+
+        Hackathon iniziato = hackathonInCorso(alfa);
+        assertThrows(HackHubException.class,
+                () -> hackathonController.eliminaHackathon(organizzatore, iniziato.getIdHackathon()));
     }
 }

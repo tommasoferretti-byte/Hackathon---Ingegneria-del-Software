@@ -6,14 +6,17 @@ import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Sottomissione;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
+import it.unicam.hackhub.model.Valutazione;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SottomissioneControllerTest extends ControllerTestSupport {
 
@@ -72,5 +75,21 @@ class SottomissioneControllerTest extends ControllerTestSupport {
         assertSame(sub, sottomissioneController.visualizza(alice, sub.getIdSottomissione()));
         assertThrows(AccessoNegatoException.class,
                 () -> sottomissioneController.visualizza(registra("carla"), sub.getIdSottomissione()));
+    }
+
+    @Test
+    void ilGiudiceValutaSoloDuranteLaValutazioneConPunteggioDa0A10() {
+        Hackathon hackathon = hackathonInCorso(alfa);
+        UUID id = sottomissioneController.inviaSottomissione(bruno, "T", "D", "https://github.com/alfa").getIdSottomissione();
+
+        assertThrows(AccessoNegatoException.class, () -> sottomissioneController.valutaSottomissione(giudice, id, "ok", 8));
+        vaiA(DOPO_FINE);
+        hackathonController.avanzaStato(organizzatore, hackathon.getIdHackathon());
+        assertThrows(AccessoNegatoException.class, () -> sottomissioneController.valutaSottomissione(mentore, id, "ok", 8));
+        assertThrows(HackHubException.class, () -> sottomissioneController.valutaSottomissione(giudice, id, "ok", 11));
+        Valutazione valutazione = sottomissioneController.valutaSottomissione(giudice, id, "Ben fatto", 8);
+
+        assertEquals(8, valutazione.getPunteggio());
+        assertTrue(sottomissioni.trovaPerId(id).orElseThrow().isValutata());
     }
 }
