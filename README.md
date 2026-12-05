@@ -1,0 +1,106 @@
+# HackHub — Iterazione 1 (Spring Boot)
+
+Piattaforma per la gestione di hackathon, sviluppata per il corso di Ingegneria del Software
+(Università di Camerino). È la seconda fase del progetto: il codice Java della prima fase è portato su
+Spring Boot, con persistenza JPA (database H2) e presentazione esposta come API REST.
+Questa versione corrisponde all'**iterazione 1** del modello UML.
+
+## Casi d'uso dell'iterazione
+
+- Registrazione
+- Login
+- Gestisce privilegi account
+- Crea team
+- Invita utente
+- Accetta invito
+- Rifiuta invito
+- Lascia team
+- Iscrive team
+- Crea hackathon
+
+In questa iterazione lo stato dell'hackathon è una semplice enumerazione: il ciclo di vita completo, con il pattern State, arriva nell'iterazione 2.
+
+## Requisiti
+
+- JDK 21 o superiore
+- Maven 3.9+ (incluso in IntelliJ IDEA)
+
+## Avvio
+
+Da IntelliJ: aprire la cartella del progetto (viene riconosciuto come progetto Maven) ed eseguire
+`it.unicam.hackhub.HackHubApplication`. Da terminale:
+
+```bash
+mvn spring-boot:run
+```
+
+L'applicazione risponde su `http://localhost:8080`. Il database H2 è in memoria e viene ricreato a ogni
+avvio; la console è su `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:mem:hackhub`, utente `sa`).
+
+All'avvio vengono creati alcuni account dimostrativi, tutti con password `password123`:
+
+| Email | Ruolo |
+|---|---|
+| admin@hackhub.it | Admin |
+| marco@hackhub.it | ORGANIZZATORE |
+| giulia@hackhub.it | GIUDICE |
+| luca@hackhub.it, sara@hackhub.it | MENTORE |
+
+Il file `http/scenario.http` contiene uno scenario eseguibile direttamente da IntelliJ (HTTP Client)
+che attraversa i casi d'uso dell'iterazione.
+
+## Test
+
+```bash
+mvn test
+```
+
+24 test: modello di dominio, controller con database H2 e uno scenario end-to-end sulle API REST.
+
+## Autenticazione
+
+`POST /api/account/login` restituisce un token da inviare nelle richieste successive con
+l'intestazione `Authorization: Bearer <token>`. Le operazioni pubbliche (registrazione, login
+ed elenco degli hackathon) non richiedono il token.
+
+## API dell'iterazione
+
+| Metodo | Percorso | Caso d'uso |
+|---|---|---|
+| POST | `/api/account/registrazione` | Registrazione |
+| POST | `/api/account/login` | Login |
+| GET | `/api/account/profilo` | Profilo dell'utente autenticato |
+| GET | `/api/admin/account` | Elenco degli account (Admin) |
+| PUT | `/api/admin/account/{id}/ruolo` | Gestisce privilegi account |
+| GET / POST | `/api/team` | Elenco dei team, Crea team |
+| POST / GET | `/api/team/inviti` | Invita utente, inviti ricevuti |
+| POST | `/api/team/inviti/{id}/accetta`, `.../rifiuta` | Accetta invito, Rifiuta invito |
+| POST | `/api/team/lascia` | Lascia team |
+| POST | `/api/hackathon` | Crea hackathon |
+| POST | `/api/hackathon/{id}/iscrizioni` | Iscrive team |
+| PUT / DELETE | `/api/demo/orologio` | Data simulata per la dimostrazione |
+
+Gli errori restituiscono un JSON `{ "stato", "errore", "messaggio" }` con codice 400 (regola violata o
+dati non validi), 401 (login necessario), 403 (permessi insufficienti) o 404 (risorsa inesistente).
+
+## Struttura
+
+```
+it.unicam.hackhub
+├── model                 entità JPA del dominio
+│   └── stato             pattern State degli inviti con converter JPA
+├── repository            interfacce Spring Data JPA (salva, trovaPerId, ...)
+├── controller            controller GRASP dei casi d'uso (@Service, @Transactional)
+├── web                   API REST (al posto delle view) e gestione degli errori
+│   ├── dto               richieste e risposte JSON
+│   └── sicurezza         sessioni a token e utente autenticato
+├── config                configurazione e dati iniziali
+├── exception             errori di dominio
+└── util                  orologio, cifratura, validazione
+```
+
+## Design pattern
+
+| Pattern | Dove | Scopo |
+|---|---|---|
+| State | `Invito` + `StatoInvito` (InAttesa, Accettato, Rifiutato, Scaduto) | Accettazione e rifiuto sono possibili solo per un invito in attesa |
