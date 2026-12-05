@@ -1,15 +1,22 @@
 package it.unicam.hackhub.model;
 
 import it.unicam.hackhub.util.Orologio;
+import jakarta.persistence.Entity;
 
 import java.time.LocalDate;
 
 /**
  * Amministratore della piattaforma: un utente che può gestire i privilegi degli altri account.
+ * È salvato nella stessa tabella degli utenti (ereditarietà SINGLE_TABLE).
  */
+@Entity
 public class Admin extends Utente {
 
-    private final LocalDate dataNomina;
+    private LocalDate dataNomina;
+
+    protected Admin() {
+        // richiesto da JPA
+    }
 
     public Admin(String nome, String cognome, String username, String email, String passwordHash) {
         super(nome, cognome, username, email, passwordHash);

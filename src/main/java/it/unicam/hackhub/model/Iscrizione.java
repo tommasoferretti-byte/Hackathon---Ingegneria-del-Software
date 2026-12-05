@@ -1,6 +1,11 @@
 package it.unicam.hackhub.model;
 
 import it.unicam.hackhub.util.Orologio;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -8,16 +13,26 @@ import java.util.UUID;
 /**
  * Partecipazione di un team a un hackathon.
  */
-public class Iscrizione {
+@Entity
+@Table(name = "iscrizioni")
+public class Iscrizione extends Entita {
 
-    private final UUID idIscrizione;
-    private final LocalDateTime dataIscrizione;
+    private LocalDateTime dataIscrizione;
+
+    @Enumerated(EnumType.STRING)
     private StatoIscrizione stato;
-    private final Team team;
-    private final Hackathon hackathon;
+
+    @ManyToOne(optional = false)
+    private Team team;
+
+    @ManyToOne(optional = false)
+    private Hackathon hackathon;
+
+    protected Iscrizione() {
+        // richiesto da JPA
+    }
 
     public Iscrizione(Team team, Hackathon hackathon) {
-        this.idIscrizione = UUID.randomUUID();
         this.dataIscrizione = Orologio.adesso();
         this.stato = StatoIscrizione.CONFERMATA;
         this.team = team;
@@ -28,18 +43,8 @@ public class Iscrizione {
         return stato == StatoIscrizione.CONFERMATA;
     }
 
-    /** Il team viene escluso dall'hackathon dopo una segnalazione accolta. */
-    public void squalifica() {
-        stato = StatoIscrizione.SQUALIFICATA;
-    }
-
-    /** L'iscrizione decade perché l'hackathon è stato eliminato. */
-    public void annulla() {
-        stato = StatoIscrizione.ANNULLATA;
-    }
-
     public UUID getIdIscrizione() {
-        return idIscrizione;
+        return getId();
     }
 
     public LocalDateTime getDataIscrizione() {
