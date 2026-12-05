@@ -8,4 +8,9 @@ public class InMemoryHackathonRepository extends InMemoryRepository<Hackathon> i
     public InMemoryHackathonRepository() {
         super(Hackathon::getIdHackathon);
     }
+
+    @Override
+    public void elimina(Hackathon hackathon) {
+        rimuovi(hackathon);
+    }
 }
