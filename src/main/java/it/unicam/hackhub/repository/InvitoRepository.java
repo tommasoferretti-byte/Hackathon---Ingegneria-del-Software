@@ -7,6 +7,10 @@ import java.util.List;
 
 public interface InvitoRepository extends Repository<Invito> {
 
+    List<Invito> findByDestinatarioOrderByDataInvio(Utente destinatario);
+
     /** Inviti ancora in attesa ricevuti dall'utente. */
-    List<Invito> trovaInAttesa(Utente destinatario);
+    default List<Invito> trovaInAttesa(Utente destinatario) {
+        return findByDestinatarioOrderByDataInvio(destinatario).stream().filter(Invito::isInAttesa).toList();
+    }
 }
