@@ -40,6 +40,8 @@ public class Hackathon {
     private final List<Utente> mentori = new ArrayList<>();
     private final List<Iscrizione> iscrizioni = new ArrayList<>();
     private final List<Segnalazione> segnalazioni = new ArrayList<>();
+    private Team vincitore;
+    private Pagamento pagamento;
 
     public Hackathon(DatiHackathon dati, Utente organizzatore) {
         this.idHackathon = UUID.randomUUID();
@@ -77,13 +79,17 @@ public class Hackathon {
         return organizzatore.equals(utente);
     }
 
+    public boolean isGiudice(Utente utente) {
+        return giudice != null && giudice.equals(utente);
+    }
+
     public boolean isMentore(Utente utente) {
         return mentori.contains(utente);
     }
 
     /** Vero se l'utente è organizzatore, giudice o mentore di questo hackathon. */
     public boolean isStaff(Utente utente) {
-        return isOrganizzatore(utente) || (giudice != null && giudice.equals(utente)) || isMentore(utente);
+        return isOrganizzatore(utente) || isGiudice(utente) || isMentore(utente);
     }
 
     // ---------------------------------------------------------------- iscrizioni (delegate allo stato)
@@ -185,6 +191,26 @@ public class Hackathon {
         return Collections.unmodifiableList(segnalazioni);
     }
 
+    // ---------------------------------------------------------------- vincitore ed eliminazione
+
+    public void setVincitore(Team vincitore) {
+        this.vincitore = vincitore;
+    }
+
+    public void setPagamento(Pagamento pagamento) {
+        this.pagamento = pagamento;
+    }
+
+    /** Un hackathon si può eliminare solo prima che inizi. */
+    public boolean isEliminabile() {
+        return isInIscrizione();
+    }
+
+    /** Annulla le iscrizioni dei team: l'hackathon non si svolgerà. */
+    public void elimina() {
+        iscrizioni.forEach(Iscrizione::annulla);
+    }
+
     // ---------------------------------------------------------------- getter
 
     public UUID getIdHackathon() {
@@ -241,6 +267,14 @@ public class Hackathon {
 
     public List<Iscrizione> getIscrizioni() {
         return Collections.unmodifiableList(iscrizioni);
+    }
+
+    public Team getVincitore() {
+        return vincitore;
+    }
+
+    public Pagamento getPagamento() {
+        return pagamento;
     }
 
     @Override
