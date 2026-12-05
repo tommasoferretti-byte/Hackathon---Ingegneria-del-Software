@@ -4,7 +4,9 @@ import it.unicam.hackhub.model.Admin;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Invito;
+import it.unicam.hackhub.model.RichiestaSupporto;
 import it.unicam.hackhub.model.RuoloUtente;
+import it.unicam.hackhub.model.Segnalazione;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.util.Orologio;
@@ -20,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Demo a riga di comando: esegue uno scenario completo che attraversa tutti i casi d'uso
- * dell'iterazione 2, mostrando anche i flussi alternativi (righe che iniziano con "x").
+ * dell'iterazione 3, mostrando anche i flussi alternativi (righe che iniziano con "x").
  * Il tempo è simulato con {@link Orologio} per far scattare le scadenze dell'hackathon.
  */
 public final class HackHubApp {
@@ -81,7 +83,7 @@ public final class HackHubApp {
         hub.hackathon().aggiungiMentore(marco, idHackathon, bruno.getIdUtente());
 
         titolo("Crea team, Invita utente, Accetta e Rifiuta invito");
-        hub.team().creaTeam(alice, "Alfa", "Sviluppo web");
+        Team alfa = hub.team().creaTeam(alice, "Alfa", "Sviluppo web");
         hub.team().creaTeam(carla, "Beta", "Data science");
         hub.team().creaTeam(dario, "alfa", "Nome già usato");
         hub.team().creaTeam(luca, "Omega", "Membro dello staff");
@@ -104,6 +106,7 @@ public final class HackHubApp {
         titolo("Iscrive team (Team leader)");
         hub.team().iscriviTeam(bruno, idHackathon);
         hub.team().iscriviTeam(alice, idHackathon);
+        Team beta = carla.getTeam();
         hub.team().iscriviTeam(carla, idHackathon);
         hub.team().iscriviTeam(alice, idHackathon);
         hub.team().lasciaTeam(bruno);
@@ -123,6 +126,26 @@ public final class HackHubApp {
         hub.sottomissioni().inviaSottomissione(carla, "DataViz", "Dashboard open data", "https://github.com/beta/dataviz");
         hub.sottomissioni().mostraSottomissioni(alice, idHackathon);
         hub.sottomissioni().mostraSottomissioni(sara, idHackathon);
+
+        titolo("Crea richiesta di supporto, Visualizza richieste e Pianifica call");
+        hub.supporto().creaRichiesta(bruno, "Aiuto");
+        RichiestaSupporto richiestaAlfa = hub.supporto().creaRichiesta(alice, "Problemi con il deploy del backend");
+        RichiestaSupporto richiestaBeta = hub.supporto().creaRichiesta(carla, "Dubbi sul dataset");
+        hub.supporto().mostraRichieste(alice, idHackathon);
+        hub.supporto().mostraRichieste(luca, idHackathon);
+        hub.supporto().pianificaCall(luca, richiestaAlfa.getIdRichiesta(), LocalDateTime.of(2026, 3, 12, 15, 0), 30);
+        hub.supporto().pianificaCall(sara, richiestaBeta.getIdRichiesta(), LocalDateTime.of(2026, 3, 12, 15, 15), 30);
+        hub.supporto().pianificaCall(sara, richiestaBeta.getIdRichiesta(), LocalDateTime.of(2026, 3, 12, 16, 0), 30);
+        hub.supporto().pianificaCall(luca, richiestaAlfa.getIdRichiesta(), LocalDateTime.of(2026, 3, 12, 17, 0), 30);
+
+        titolo("Segnala team, Visualizza segnalazioni e Squalifica team");
+        Segnalazione segnalazione = hub.supporto().segnalaTeam(luca, idHackathon, beta.getIdTeam(),
+                "Il codice consegnato è copiato da un progetto esistente");
+        hub.supporto().segnalaTeam(luca, idHackathon, alfa.getIdTeam(), "");
+        hub.supporto().mostraSegnalazioni(luca, idHackathon);
+        hub.supporto().mostraSegnalazioni(marco, idHackathon);
+        hub.supporto().squalificaTeam(marco, idHackathon, segnalazione.getIdSegnalazione());
+        hub.sottomissioni().mostraSottomissioni(giulia, idHackathon);
 
         titolo("Gestisce stato Hackathon: fine, valutazione e conclusione");
         hub.hackathon().avanzaStato(marco, idHackathon);
