@@ -7,6 +7,8 @@ import it.unicam.hackhub.controller.SupportoController;
 import it.unicam.hackhub.controller.TeamController;
 import it.unicam.hackhub.integrazione.calendar.GoogleCalendarAPI;
 import it.unicam.hackhub.integrazione.calendar.GoogleCalendarAdapter;
+import it.unicam.hackhub.integrazione.pagamento.PagoPAAPI;
+import it.unicam.hackhub.integrazione.pagamento.PagoPAAdapter;
 import it.unicam.hackhub.model.Admin;
 import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.repository.InvitoRepository;
@@ -66,7 +68,8 @@ public class Piattaforma {
 
         accountController = new AccountController(utenteRepository);
         teamController = new TeamController(teamRepository, invitoRepository, utenteRepository, hackathonRepository);
-        hackathonController = new HackathonController(hackathonRepository, utenteRepository);
+        hackathonController = new HackathonController(hackathonRepository, utenteRepository, sottomissioneRepository,
+                new PagoPAAdapter(new PagoPAAPI()));
         sottomissioneController = new SottomissioneController(sottomissioneRepository, hackathonRepository);
         supportoController = new SupportoController(richiestaRepository, hackathonRepository, teamRepository,
                 new GoogleCalendarAdapter(new GoogleCalendarAPI()));
