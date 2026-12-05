@@ -1,21 +1,21 @@
-# HackHub — Iterazione 2 (Java)
+# HackHub — Iterazione 3 (Java)
 
 Piattaforma per la gestione di hackathon, sviluppata per il corso di Ingegneria del Software
-(Università di Camerino). Questa versione implementa i casi d'uso dell'**iterazione 2** del modello
+(Università di Camerino). Questa versione implementa i casi d'uso dell'**iterazione 3** del modello
 UML, con un'applicazione Java organizzata in modello, repository, controller e view a riga di comando.
 
 ## Casi d'uso dell'iterazione
 
-- Visualizza elenco e dettagli hackathon
-- Aggiunge mentore
-- Gestisce stato Hackathon
-- Invia sottomissione
-- Modifica sottomissione
-- Visualizza sottomissione
+- Crea richiesta di supporto
+- Visualizza richiesta di supporto
+- Pianifica call
+- Segnala team
+- Visualizza segnalazioni
+- Squalifica team
 
-Casi d'uso delle iterazioni precedenti, ancora presenti: Registrazione, Login, Gestisce privilegi account, Crea team, Invita utente, Accetta invito, Rifiuta invito, Lascia team, Iscrive team, Crea hackathon.
+Casi d'uso delle iterazioni precedenti, ancora presenti: Registrazione, Login, Gestisce privilegi account, Crea team, Invita utente, Accetta invito, Rifiuta invito, Lascia team, Iscrive team, Crea hackathon, Visualizza elenco e dettagli hackathon, Aggiunge mentore, Gestisce stato Hackathon, Invia sottomissione, Modifica sottomissione, Visualizza sottomissione.
 
-Lo stato dell'hackathon diventa il pattern State: ogni fase decide se si iscrivono i team, se si accettano le sottomissioni e quando si passa alla fase successiva.
+Questa iterazione introduce il primo pattern Adapter, verso il calendario esterno usato per prenotare le call.
 
 ## Requisiti
 
@@ -36,7 +36,7 @@ mvn compile exec:java
 
 La demo esegue uno scenario che attraversa i casi d'uso implementati, passando dalle view come farebbe
 un utente e mostrando anche i flussi alternativi (le righe che iniziano con `x`). Il tempo è simulato,
-così si possono far scattare le scadenze. I test sono 31: modello, controller e view.
+così si possono far scattare le scadenze. I test sono 36: modello, controller e view.
 
 ## Struttura
 
@@ -50,6 +50,8 @@ it.unicam.hackhub
 ├── repository                 interfacce di persistenza
 │   └── memoria                implementazioni in memoria (InMemory...Repository)
 ├── controller                 controller GRASP dei casi d'uso
+├── integrazione
+│   └── calendar               pattern Adapter verso il calendario esterno
 ├── view                       presentazione a riga di comando
 ├── exception                  errori di dominio
 └── util                       orologio, cifratura password, validazione
@@ -61,3 +63,4 @@ it.unicam.hackhub
 |---|---|---|
 | State | `Invito` + `StatoInvito` (InAttesa, Accettato, Rifiutato, Scaduto) | Accettazione e rifiuto sono possibili solo per un invito in attesa |
 | State | `Hackathon` + `StatoHackathon` (InIscrizione, InCorso, InValutazione, Concluso) | Le operazioni consentite e i passaggi di stato dipendono dalla fase dell'hackathon |
+| Adapter | `GoogleCalendarAdapter` → `GoogleCalendarAPI` | La pianificazione delle call usa `CalendarService` senza dipendere dal calendario esterno |
