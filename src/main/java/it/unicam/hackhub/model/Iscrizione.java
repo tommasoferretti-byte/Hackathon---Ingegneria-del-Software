@@ -33,6 +33,11 @@ public class Iscrizione {
         stato = StatoIscrizione.SQUALIFICATA;
     }
 
+    /** L'iscrizione decade perché l'hackathon è stato eliminato. */
+    public void annulla() {
+        stato = StatoIscrizione.ANNULLATA;
+    }
+
     public UUID getIdIscrizione() {
         return idIscrizione;
     }

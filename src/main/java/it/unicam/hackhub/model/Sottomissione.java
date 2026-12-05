@@ -18,6 +18,7 @@ public class Sottomissione {
     private final LocalDateTime dataInvio;
     private LocalDateTime dataUltimaModifica;
     private final Iscrizione iscrizione;
+    private Valutazione valutazione;
 
     public Sottomissione(Iscrizione iscrizione, String titolo, String descrizione, String linkRepository) {
         this.idSottomissione = UUID.randomUUID();
@@ -34,6 +35,14 @@ public class Sottomissione {
         this.descrizione = descrizione;
         this.linkRepository = linkRepository;
         this.dataUltimaModifica = Orologio.adesso();
+    }
+
+    public void setValutazione(Valutazione valutazione) {
+        this.valutazione = valutazione;
+    }
+
+    public boolean isValutata() {
+        return valutazione != null;
     }
 
     public Team getTeam() {
@@ -68,8 +77,13 @@ public class Sottomissione {
         return iscrizione;
     }
 
+    public Valutazione getValutazione() {
+        return valutazione;
+    }
+
     @Override
     public String toString() {
-        return "\"" + titolo + "\" del team " + getTeam().getNome() + " (" + linkRepository + ")";
+        return "\"" + titolo + "\" del team " + getTeam().getNome() + " (" + linkRepository + ")"
+                + (valutazione == null ? "" : " - " + valutazione);
     }
 }

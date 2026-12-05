@@ -38,4 +38,8 @@ public abstract class InMemoryRepository<T> implements Repository<T> {
     public List<T> trovaTutti() {
         return new ArrayList<>(dati.values());
     }
+
+    protected void rimuovi(T elemento) {
+        dati.remove(id.apply(elemento));
+    }
 }

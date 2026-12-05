@@ -15,4 +15,9 @@ public class InMemoryTeamRepository extends InMemoryRepository<Team> implements 
         return dati.values().stream()
                 .anyMatch(t -> t.getStato() != StatoTeam.CHIUSO && t.getNome().equalsIgnoreCase(nome));
     }
+
+    @Override
+    public void elimina(Team team) {
+        rimuovi(team);
+    }
 }

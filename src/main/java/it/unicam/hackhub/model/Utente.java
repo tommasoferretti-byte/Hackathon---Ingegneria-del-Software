@@ -46,6 +46,17 @@ public class Utente {
         return password != null && passwordHash.equals(Cifratura.hash(password));
     }
 
+    public void aggiornaProfilo(String nome, String cognome, String username) {
+        this.nome = nome;
+        this.cognome = cognome;
+        this.username = username;
+    }
+
+    /** Riceve la password già cifrata dal controller. */
+    public void setPassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public void setRuolo(RuoloUtente ruolo) {
         this.ruolo = ruolo;
     }

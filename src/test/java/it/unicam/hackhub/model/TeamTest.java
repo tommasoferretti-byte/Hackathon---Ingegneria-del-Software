@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,5 +52,20 @@ class TeamTest extends ModelloTestSupport {
 
         assertTrue(team.isLeader(bruno));
         assertTrue(alice.isLibero());
+    }
+
+    @Test
+    void eliminareIlTeamLiberaTuttiIMembri() {
+        Utente alice = utente("alice");
+        Utente bruno = utente("bruno");
+        Team team = new Team("Alfa", "desc", alice);
+        team.aggiungiMembro(bruno);
+
+        team.elimina();
+
+        assertEquals(StatoTeam.ELIMINATO, team.getStato());
+        assertTrue(team.isVuoto());
+        assertTrue(alice.isLibero() && bruno.isLibero());
+        assertNull(team.getLeader());
     }
 }
