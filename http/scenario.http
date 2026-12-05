@@ -1,0 +1,118 @@
+### HackHub - scenario delle API REST (iterazione 1)
+# Da IntelliJ IDEA: avviare HackHubApplication, aprire questo file ed eseguire le richieste in ordine
+# (pulsante "Run" accanto a ogni richiesta, oppure "Run All").
+# Gli script dopo ">" salvano token e identificativi nelle variabili usate dalle richieste successive.
+# Account creati all'avvio: admin (Admin), marco (organizzatore), giulia (giudice), luca e sara (mentori),
+# tutti con email <username>@hackhub.it e password password123.
+
+@base = http://localhost:8080
+
+### Data simulata: prima della scadenza delle iscrizioni
+PUT {{base}}/api/demo/orologio
+Content-Type: application/json
+
+{ "dataOra": "2026-05-01T10:00:00" }
+
+### Login dell'Admin
+POST {{base}}/api/account/login
+Content-Type: application/json
+
+{ "email": "admin@hackhub.it", "password": "password123" }
+
+> {% client.global.set("admin", response.body.token); %}
+
+### Gestisce privilegi account: elenco degli account (Admin)
+GET {{base}}/api/admin/account
+Authorization: Bearer {{admin}}
+
+> {% response.body.forEach(u => client.global.set("id_" + u.username, u.id)); %}
+
+### Login dell'organizzatore
+POST {{base}}/api/account/login
+Content-Type: application/json
+
+{ "email": "marco@hackhub.it", "password": "password123" }
+
+> {% client.global.set("org", response.body.token); %}
+
+### Registrazione di Alice (Visitatore)
+POST {{base}}/api/account/registrazione
+Content-Type: application/json
+
+{ "nome": "Alice", "cognome": "Rossi", "username": "alice", "email": "alice@hackhub.it", "password": "password1" }
+
+### Login di Alice
+POST {{base}}/api/account/login
+Content-Type: application/json
+
+{ "email": "alice@hackhub.it", "password": "password1" }
+
+> {% client.global.set("alice", response.body.token); %}
+
+### Registrazione e login di Bruno
+POST {{base}}/api/account/registrazione
+Content-Type: application/json
+
+{ "nome": "Bruno", "cognome": "Bianchi", "username": "bruno", "email": "bruno@hackhub.it", "password": "password2" }
+
+###
+POST {{base}}/api/account/login
+Content-Type: application/json
+
+{ "email": "bruno@hackhub.it", "password": "password2" }
+
+> {% client.global.set("bruno", response.body.token); %}
+
+### Crea hackathon (Organizzatore)
+POST {{base}}/api/hackathon
+Authorization: Bearer {{org}}
+Content-Type: application/json
+
+{
+  "nome": "HackHub Spring Boot",
+  "regolamento": "Progetti open source, team di massimo 3 persone",
+  "scadenzaIscrizioni": "2026-05-10T23:59:00",
+  "dataInizio": "2026-05-12",
+  "dataFine": "2026-05-14",
+  "luogo": "Camerino",
+  "premio": 1500,
+  "dimensioneMassimaTeam": 3,
+  "idGiudice": "{{id_giulia}}",
+  "idMentori": ["{{id_luca}}"]
+}
+
+> {% client.global.set("hackathon", response.body.id); %}
+
+### Crea team (Alice diventa Team leader)
+POST {{base}}/api/team
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "nome": "Alfa", "descrizione": "Sviluppo web" }
+
+> {% client.global.set("team", response.body.id); %}
+
+### Invita utente (tramite email)
+POST {{base}}/api/team/inviti
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "emailDestinatario": "bruno@hackhub.it" }
+
+> {% client.global.set("invito", response.body.id); %}
+
+### Bruno vede i suoi inviti e accetta
+GET {{base}}/api/team/inviti
+Authorization: Bearer {{bruno}}
+
+###
+POST {{base}}/api/team/inviti/{{invito}}/accetta
+Authorization: Bearer {{bruno}}
+
+### Iscrive team (solo il Team leader)
+POST {{base}}/api/hackathon/{{hackathon}}/iscrizioni
+Authorization: Bearer {{alice}}
+
+### Profilo di Bruno (con il team)
+GET {{base}}/api/account/profilo
+Authorization: Bearer {{bruno}}
