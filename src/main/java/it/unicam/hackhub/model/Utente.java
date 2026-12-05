@@ -2,6 +2,15 @@ package it.unicam.hackhub.model;
 
 import it.unicam.hackhub.util.Cifratura;
 import it.unicam.hackhub.util.Orologio;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -10,20 +19,36 @@ import java.util.UUID;
  * Account registrato sulla piattaforma. Conosce il proprio ruolo e il team di cui fa parte
  * (GRASP Information Expert per le verifiche sul ruolo, sulla password e sull'appartenenza a un team).
  */
-public class Utente {
+@Entity
+@Table(name = "utenti")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+public class Utente extends Entita {
 
-    private final UUID idUtente;
+    @Column(nullable = false, unique = true)
     private String username;
-    private final String email;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(nullable = false)
     private String passwordHash;
+
     private String nome;
     private String cognome;
-    private final LocalDate dataRegistrazione;
+    private LocalDate dataRegistrazione;
+
+    @Enumerated(EnumType.STRING)
     private RuoloUtente ruolo;
+
+    @ManyToOne
+    @JoinColumn(name = "team_id")
     private Team team;
 
+    protected Utente() {
+        // richiesto da JPA
+    }
+
     public Utente(String nome, String cognome, String username, String email, String passwordHash) {
-        this.idUtente = UUID.randomUUID();
         this.nome = nome;
         this.cognome = cognome;
         this.username = username;
@@ -46,17 +71,6 @@ public class Utente {
         return password != null && passwordHash.equals(Cifratura.hash(password));
     }
 
-    public void aggiornaProfilo(String nome, String cognome, String username) {
-        this.nome = nome;
-        this.cognome = cognome;
-        this.username = username;
-    }
-
-    /** Riceve la password già cifrata dal controller. */
-    public void setPassword(String passwordHash) {
-        this.passwordHash = passwordHash;
-    }
-
     public void setRuolo(RuoloUtente ruolo) {
         this.ruolo = ruolo;
     }
@@ -70,7 +84,7 @@ public class Utente {
     }
 
     public UUID getIdUtente() {
-        return idUtente;
+        return getId();
     }
 
     public String getUsername() {

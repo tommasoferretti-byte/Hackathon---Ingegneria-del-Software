@@ -28,11 +28,4 @@ public final class Validazione {
     public static boolean isPasswordValida(String password) {
         return password != null && password.length() >= LUNGHEZZA_MINIMA_PASSWORD;
     }
-
-    public static void link(String valore, String campo) {
-        richiesto(valore, campo);
-        if (!valore.startsWith("http://") && !valore.startsWith("https://")) {
-            throw new HackHubException("Il campo '" + campo + "' deve essere un link valido (http/https)");
-        }
-    }
 }

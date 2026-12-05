@@ -1,18 +1,38 @@
 package it.unicam.hackhub.repository;
 
+import it.unicam.hackhub.model.Entita;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.NoRepositoryBean;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Operazioni comuni di persistenza. I controller dipendono da queste interfacce e non dalle
- * implementazioni concrete (principio di inversione delle dipendenze).
+ * Operazioni comuni di persistenza, con i nomi del modello di progetto. Le implementazioni sono
+ * generate da Spring Data JPA (al posto dei repository in memoria della versione Java); i controller
+ * dipendono solo da queste interfacce (principio di inversione delle dipendenze).
  */
-public interface Repository<T> {
+@NoRepositoryBean
+public interface Repository<T> extends JpaRepository<T, UUID> {
 
-    T salva(T elemento);
+    /**
+     * Salva un'entità nuova. Un'entità già presente è gestita dal contesto di persistenza: le sue
+     * modifiche vengono scritte automaticamente alla fine della transazione, quindi non va ripassata
+     * a {@code save}, che la unirebbe (merge) duplicando gli oggetti collegati appena creati.
+     */
+    default T salva(T elemento) {
+        if (elemento instanceof Entita entita && !entita.isNuova()) {
+            return elemento;
+        }
+        return save(elemento);
+    }
 
-    Optional<T> trovaPerId(UUID id);
+    default Optional<T> trovaPerId(UUID id) {
+        return id == null ? Optional.empty() : findById(id);
+    }
 
-    List<T> trovaTutti();
+    default List<T> trovaTutti() {
+        return findAll();
+    }
 }

@@ -2,29 +2,47 @@ package it.unicam.hackhub.model;
 
 import it.unicam.hackhub.model.stato.invito.InAttesaStato;
 import it.unicam.hackhub.model.stato.invito.StatoInvito;
+import it.unicam.hackhub.model.stato.invito.StatoInvitoConverter;
 import it.unicam.hackhub.util.Orologio;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
  * Invito di un membro del team a un altro utente. Contesto del pattern State: accettazione e
- * rifiuto sono delegati allo stato corrente ({@link StatoInvito}).
+ * rifiuto sono delegati allo stato corrente ({@link StatoInvito}), salvato come testo grazie a
+ * {@link StatoInvitoConverter}.
  */
-public class Invito {
+@Entity
+@Table(name = "inviti")
+public class Invito extends Entita {
 
     public static final int GIORNI_VALIDITA = 7;
 
-    private final UUID idInvito;
-    private final LocalDateTime dataInvio;
-    private final LocalDateTime dataScadenza;
+    private LocalDateTime dataInvio;
+    private LocalDateTime dataScadenza;
+
+    @Convert(converter = StatoInvitoConverter.class)
     private StatoInvito stato;
-    private final Utente mittente;
-    private final Utente destinatario;
-    private final Team team;
+
+    @ManyToOne(optional = false)
+    private Utente mittente;
+
+    @ManyToOne(optional = false)
+    private Utente destinatario;
+
+    @ManyToOne(optional = false)
+    private Team team;
+
+    protected Invito() {
+        // richiesto da JPA
+    }
 
     public Invito(Utente mittente, Utente destinatario, Team team) {
-        this.idInvito = UUID.randomUUID();
         this.dataInvio = Orologio.adesso();
         this.dataScadenza = dataInvio.plusDays(GIORNI_VALIDITA);
         this.stato = new InAttesaStato();
@@ -59,7 +77,7 @@ public class Invito {
     }
 
     public UUID getIdInvito() {
-        return idInvito;
+        return getId();
     }
 
     public LocalDateTime getDataInvio() {

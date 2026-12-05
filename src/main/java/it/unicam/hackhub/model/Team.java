@@ -2,6 +2,14 @@ package it.unicam.hackhub.model;
 
 import it.unicam.hackhub.exception.HackHubException;
 import it.unicam.hackhub.util.Orologio;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -14,26 +22,42 @@ import java.util.UUID;
  * Gruppo di utenti che partecipa agli hackathon. Il fondatore diventa membro e Team leader.
  * Il team gestisce i propri membri (GRASP Information Expert) e tiene traccia delle iscrizioni.
  */
-public class Team {
+@Entity
+@Table(name = "team")
+public class Team extends Entita {
 
     public static final int MAX_MEMBRI_PREDEFINITO = 5;
 
-    private final UUID idTeam;
-    private final String nome;
-    private final String descrizione;
-    private final LocalDate dataCreazione;
-    private final int maxMembri;
+    @Column(nullable = false)
+    private String nome;
+
+    private String descrizione;
+    private LocalDate dataCreazione;
+    private int maxMembri;
+
+    @Enumerated(EnumType.STRING)
     private StatoTeam stato;
-    private final List<Utente> membri = new ArrayList<>();
+
+    @OneToMany(mappedBy = "team")
+    @OrderBy("username")
+    private List<Utente> membri = new ArrayList<>();
+
+    @ManyToOne
     private Utente leader;
-    private final List<Iscrizione> iscrizioni = new ArrayList<>();
+
+    @OneToMany(mappedBy = "team")
+    @OrderBy("dataIscrizione")
+    private List<Iscrizione> iscrizioni = new ArrayList<>();
+
+    protected Team() {
+        // richiesto da JPA
+    }
 
     public Team(String nome, String descrizione, Utente fondatore) {
         this(nome, descrizione, fondatore, MAX_MEMBRI_PREDEFINITO);
     }
 
     public Team(String nome, String descrizione, Utente fondatore, int maxMembri) {
-        this.idTeam = UUID.randomUUID();
         this.nome = nome;
         this.descrizione = descrizione;
         this.dataCreazione = Orologio.oggi();
@@ -108,16 +132,6 @@ public class Team {
         return getIscrizioneAttiva().isPresent();
     }
 
-    /** Elimina il team: tutti i membri tornano liberi. */
-    public void elimina() {
-        for (Utente membro : membri) {
-            membro.setTeam(null);
-        }
-        membri.clear();
-        leader = null;
-        stato = StatoTeam.ELIMINATO;
-    }
-
     public int contaMembri() {
         return membri.size();
     }
@@ -127,7 +141,7 @@ public class Team {
     }
 
     public UUID getIdTeam() {
-        return idTeam;
+        return getId();
     }
 
     public String getNome() {
