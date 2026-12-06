@@ -43,6 +43,11 @@ public class Iscrizione extends Entita {
         return stato == StatoIscrizione.CONFERMATA;
     }
 
+    /** Il team viene escluso dall'hackathon dopo una segnalazione accolta. */
+    public void squalifica() {
+        stato = StatoIscrizione.SQUALIFICATA;
+    }
+
     public UUID getIdIscrizione() {
         return getId();
     }
