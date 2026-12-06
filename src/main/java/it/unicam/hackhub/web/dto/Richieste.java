@@ -53,6 +53,10 @@ public final class Richieste {
     public record NuovoInvito(@NotBlank String emailDestinatario) {
     }
 
+    public record DatiSottomissione(@NotBlank String titolo, @NotBlank String descrizione,
+                                    @NotBlank String linkRepository) {
+    }
+
     public record DataSimulata(@NotNull LocalDateTime dataOra) {
     }
 }

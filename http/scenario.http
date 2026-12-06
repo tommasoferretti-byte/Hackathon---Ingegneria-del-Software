@@ -1,4 +1,4 @@
-### HackHub - scenario delle API REST (iterazione 1)
+### HackHub - scenario delle API REST (iterazione 2)
 # Da IntelliJ IDEA: avviare HackHubApplication, aprire questo file ed eseguire le richieste in ordine
 # (pulsante "Run" accanto a ogni richiesta, oppure "Run All").
 # Gli script dopo ">" salvano token e identificativi nelle variabili usate dalle richieste successive.
@@ -116,3 +116,75 @@ Authorization: Bearer {{alice}}
 ### Profilo di Bruno (con il team)
 GET {{base}}/api/account/profilo
 Authorization: Bearer {{bruno}}
+
+### Visualizza elenco e dettagli hackathon (Visitatore, senza login)
+GET {{base}}/api/hackathon
+
+###
+GET {{base}}/api/hackathon/{{hackathon}}
+
+### Aggiunge mentore (Organizzatore)
+POST {{base}}/api/hackathon/{{hackathon}}/mentori
+Authorization: Bearer {{org}}
+Content-Type: application/json
+
+{ "id": "{{id_sara}}" }
+
+### Gestisce stato Hackathon: prima della scadenza (errore 400 atteso)
+POST {{base}}/api/hackathon/{{hackathon}}/avanza
+Authorization: Bearer {{org}}
+
+### Data simulata: inizio dell'hackathon, poi IN_CORSO
+PUT {{base}}/api/demo/orologio
+Content-Type: application/json
+
+{ "dataOra": "2026-05-12T09:00:00" }
+
+###
+POST {{base}}/api/hackathon/{{hackathon}}/avanza
+Authorization: Bearer {{org}}
+
+### Invia sottomissione (un membro del team)
+POST {{base}}/api/sottomissioni
+Authorization: Bearer {{bruno}}
+Content-Type: application/json
+
+{ "titolo": "EcoTrack", "descrizione": "Monitoraggio dei consumi domestici", "linkRepository": "https://github.com/alfa/ecotrack" }
+
+> {% client.global.set("sottomissione", response.body.id); %}
+
+### Modifica sottomissione
+PUT {{base}}/api/sottomissioni
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "titolo": "EcoTrack 2.0", "descrizione": "Monitoraggio dei consumi con IA", "linkRepository": "https://github.com/alfa/ecotrack" }
+
+### Visualizza sottomissione (staff dell'hackathon)
+POST {{base}}/api/account/login
+Content-Type: application/json
+
+{ "email": "luca@hackhub.it", "password": "password123" }
+
+> {% client.global.set("mentore", response.body.token); %}
+
+###
+GET {{base}}/api/hackathon/{{hackathon}}/sottomissioni
+Authorization: Bearer {{mentore}}
+
+### Data simulata: dopo la fine, poi IN_VALUTAZIONE
+PUT {{base}}/api/demo/orologio
+Content-Type: application/json
+
+{ "dataOra": "2026-05-15T09:00:00" }
+
+###
+POST {{base}}/api/hackathon/{{hackathon}}/avanza
+Authorization: Bearer {{org}}
+
+### Fine della valutazione: l'hackathon passa a CONCLUSO
+POST {{base}}/api/hackathon/{{hackathon}}/avanza
+Authorization: Bearer {{org}}
+
+### Dettagli finali dell'hackathon (Visitatore)
+GET {{base}}/api/hackathon/{{hackathon}}

@@ -1,24 +1,22 @@
-# HackHub — Iterazione 1 (Spring Boot)
+# HackHub — Iterazione 2 (Spring Boot)
 
 Piattaforma per la gestione di hackathon, sviluppata per il corso di Ingegneria del Software
 (Università di Camerino). È la seconda fase del progetto: il codice Java della prima fase è portato su
 Spring Boot, con persistenza JPA (database H2) e presentazione esposta come API REST.
-Questa versione corrisponde all'**iterazione 1** del modello UML.
+Questa versione corrisponde all'**iterazione 2** del modello UML.
 
 ## Casi d'uso dell'iterazione
 
-- Registrazione
-- Login
-- Gestisce privilegi account
-- Crea team
-- Invita utente
-- Accetta invito
-- Rifiuta invito
-- Lascia team
-- Iscrive team
-- Crea hackathon
+- Visualizza elenco e dettagli hackathon
+- Aggiunge mentore
+- Gestisce stato Hackathon
+- Invia sottomissione
+- Modifica sottomissione
+- Visualizza sottomissione
 
-In questa iterazione lo stato dell'hackathon è una semplice enumerazione: il ciclo di vita completo, con il pattern State, arriva nell'iterazione 2.
+Casi d'uso delle iterazioni precedenti, ancora presenti: Registrazione, Login, Gestisce privilegi account, Crea team, Invita utente, Accetta invito, Rifiuta invito, Lascia team, Iscrive team, Crea hackathon.
+
+Lo stato dell'hackathon diventa il pattern State: ogni fase decide se si iscrivono i team, se si accettano le sottomissioni e quando si passa alla fase successiva.
 
 ## Requisiti
 
@@ -55,7 +53,7 @@ che attraversa i casi d'uso dell'iterazione.
 mvn test
 ```
 
-24 test: modello di dominio, controller con database H2 e uno scenario end-to-end sulle API REST.
+29 test: modello di dominio, controller con database H2 e uno scenario end-to-end sulle API REST.
 
 ## Autenticazione
 
@@ -77,7 +75,12 @@ ed elenco degli hackathon) non richiedono il token.
 | POST | `/api/team/inviti/{id}/accetta`, `.../rifiuta` | Accetta invito, Rifiuta invito |
 | POST | `/api/team/lascia` | Lascia team |
 | POST | `/api/hackathon` | Crea hackathon |
+| GET | `/api/hackathon`, `/api/hackathon/{id}` | Visualizza elenco e dettagli hackathon |
+| POST | `/api/hackathon/{id}/mentori` | Aggiunge mentore |
+| POST | `/api/hackathon/{id}/avanza` | Gestisce stato Hackathon |
 | POST | `/api/hackathon/{id}/iscrizioni` | Iscrive team |
+| POST / PUT | `/api/sottomissioni` | Invia sottomissione, Modifica sottomissione |
+| GET | `/api/sottomissioni/{id}`, `/api/hackathon/{id}/sottomissioni` | Visualizza sottomissione |
 | PUT / DELETE | `/api/demo/orologio` | Data simulata per la dimostrazione |
 
 Gli errori restituiscono un JSON `{ "stato", "errore", "messaggio" }` con codice 400 (regola violata o
@@ -88,7 +91,7 @@ dati non validi), 401 (login necessario), 403 (permessi insufficienti) o 404 (ri
 ```
 it.unicam.hackhub
 ├── model                 entità JPA del dominio
-│   └── stato             pattern State degli inviti con converter JPA
+│   └── stato             pattern State (hackathon e inviti) con converter JPA
 ├── repository            interfacce Spring Data JPA (salva, trovaPerId, ...)
 ├── controller            controller GRASP dei casi d'uso (@Service, @Transactional)
 ├── web                   API REST (al posto delle view) e gestione degli errori
@@ -104,3 +107,4 @@ it.unicam.hackhub
 | Pattern | Dove | Scopo |
 |---|---|---|
 | State | `Invito` + `StatoInvito` (InAttesa, Accettato, Rifiutato, Scaduto) | Accettazione e rifiuto sono possibili solo per un invito in attesa |
+| State | `Hackathon` + `StatoHackathon` (InIscrizione, InCorso, InValutazione, Concluso) | Le operazioni consentite e i passaggi di stato dipendono dalla fase dell'hackathon |

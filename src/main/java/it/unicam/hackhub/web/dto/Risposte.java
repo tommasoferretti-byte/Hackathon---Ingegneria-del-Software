@@ -4,6 +4,7 @@ import it.unicam.hackhub.model.Admin;
 import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Invito;
 import it.unicam.hackhub.model.Iscrizione;
+import it.unicam.hackhub.model.Sottomissione;
 import it.unicam.hackhub.model.StatoIscrizione;
 import it.unicam.hackhub.model.StatoTeam;
 import it.unicam.hackhub.model.Team;
@@ -66,6 +67,15 @@ public final class Risposte {
         }
     }
 
+    /** Voce dell'elenco pubblico degli hackathon. */
+    public record HackathonSintesi(UUID id, String nome, String stato, LocalDate dataInizio, LocalDate dataFine,
+                                   String luogo) {
+        public static HackathonSintesi da(Hackathon h) {
+            return new HackathonSintesi(h.getIdHackathon(), h.getNome(), h.getStato().getNome(), h.getDataInizio(),
+                    h.getDataFine(), h.getLuogo());
+        }
+    }
+
     /** Dettagli pubblici di un hackathon. */
     public record HackathonDettaglio(UUID id, String nome, String stato, String regolamento,
                                      LocalDateTime scadenzaIscrizioni, LocalDate dataInizio, LocalDate dataFine,
@@ -86,6 +96,14 @@ public final class Risposte {
         public static IscrizioneDto da(Iscrizione i) {
             return new IscrizioneDto(i.getIdIscrizione(), TeamBreve.da(i.getTeam()), i.getHackathon().getIdHackathon(),
                     i.getStato(), i.getDataIscrizione());
+        }
+    }
+
+    public record SottomissioneDto(UUID id, TeamBreve team, String titolo, String descrizione, String linkRepository,
+                                   LocalDateTime dataInvio, LocalDateTime dataUltimaModifica) {
+        public static SottomissioneDto da(Sottomissione s) {
+            return new SottomissioneDto(s.getIdSottomissione(), TeamBreve.da(s.getTeam()), s.getTitolo(),
+                    s.getDescrizione(), s.getLinkRepository(), s.getDataInvio(), s.getDataUltimaModifica());
         }
     }
 
