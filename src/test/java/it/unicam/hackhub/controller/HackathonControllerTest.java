@@ -4,6 +4,7 @@ import it.unicam.hackhub.exception.AccessoNegatoException;
 import it.unicam.hackhub.exception.HackHubException;
 import it.unicam.hackhub.model.DatiHackathon;
 import it.unicam.hackhub.model.Hackathon;
+import it.unicam.hackhub.model.RuoloUtente;
 import it.unicam.hackhub.model.Utente;
 import org.junit.jupiter.api.Test;
 
@@ -26,8 +27,9 @@ class HackathonControllerTest extends ControllerTestSupport {
         assertTrue(hackathon.isInIscrizione());
         assertSame(giudice, hackathon.getGiudice());
         assertTrue(hackathon.getMentori().contains(mentore));
-        assertEquals(List.of(hackathon), hackathons.trovaTutti());
-        assertEquals("IN_ISCRIZIONE", hackathon.getStato().getNome());
+        assertEquals(List.of(hackathon), hackathonController.getElenco());
+        assertSame(hackathon, hackathonController.getDettagli(hackathon.getIdHackathon()));
+        assertThrows(HackHubException.class, () -> hackathonController.getDettagli(UUID.randomUUID()));
     }
 
     @Test
@@ -46,5 +48,20 @@ class HackathonControllerTest extends ControllerTestSupport {
                 () -> hackathonController.creaHackathon(organizzatore, datiHackathon(), idGiudice, List.of()));
         assertThrows(HackHubException.class,
                 () -> hackathonController.creaHackathon(organizzatore, datiHackathon(), mentore.getIdUtente(), idMentori));
+    }
+
+    @Test
+    void aggiungeMentoreSoloLOrganizzatoreDellHackathon() {
+        Hackathon hackathon = creaHackathon();
+        Utente nuovo = registra("nuovo", RuoloUtente.MENTORE);
+        Utente altroOrg = registra("altroOrg", RuoloUtente.ORGANIZZATORE);
+
+        assertThrows(AccessoNegatoException.class,
+                () -> hackathonController.aggiungiMentore(altroOrg, hackathon.getIdHackathon(), nuovo.getIdUtente()));
+        assertThrows(HackHubException.class,
+                () -> hackathonController.aggiungiMentore(organizzatore, hackathon.getIdHackathon(), giudice.getIdUtente()));
+        hackathonController.aggiungiMentore(organizzatore, hackathon.getIdHackathon(), nuovo.getIdUtente());
+
+        assertTrue(hackathon.getMentori().contains(nuovo));
     }
 }

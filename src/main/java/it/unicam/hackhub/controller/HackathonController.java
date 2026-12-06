@@ -18,7 +18,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Controller (GRASP) del caso d'uso Crea hackathon.
+ * Controller (GRASP) dei casi d'uso sugli hackathon: Crea hackathon, Visualizza elenco e dettagli,
+ * Aggiunge mentore e Gestisce stato Hackathon.
  */
 @Service
 @Transactional
@@ -58,6 +59,35 @@ public class HackathonController {
         return hackathonRepository.salva(hackathon);
     }
 
+    /** Caso d'uso Visualizza elenco e dettagli hackathon: accessibile anche ai visitatori. */
+    public List<Hackathon> getElenco() {
+        return hackathonRepository.trovaTutti();
+    }
+
+    public Hackathon getDettagli(UUID idHackathon) {
+        return trovaHackathon(idHackathon);
+    }
+
+    /** Caso d'uso Aggiunge mentore. */
+    public Hackathon aggiungiMentore(Utente organizzatore, UUID idHackathon, UUID idMentore) {
+        Hackathon hackathon = trovaHackathon(idHackathon);
+        richiediOrganizzatore(organizzatore, hackathon);
+        Utente mentore = trovaUtente(idMentore);
+        if (!mentore.haRuolo(RuoloUtente.MENTORE)) {
+            throw new HackHubException("@" + mentore.getUsername() + " non ha il ruolo MENTORE");
+        }
+        hackathon.aggiungiMentore(mentore);
+        return hackathonRepository.salva(hackathon);
+    }
+
+    /** Caso d'uso Gestisce stato Hackathon: le condizioni di passaggio sono verificate dallo stato corrente. */
+    public Hackathon avanzaStato(Utente organizzatore, UUID idHackathon) {
+        Hackathon hackathon = trovaHackathon(idHackathon);
+        richiediOrganizzatore(organizzatore, hackathon);
+        hackathon.avanzaStato();
+        return hackathonRepository.salva(hackathon);
+    }
+
     void validaDati(DatiHackathon dati) {
         if (dati == null) {
             throw new HackHubException("Dati dell'hackathon mancanti");
@@ -81,8 +111,19 @@ public class HackathonController {
         }
     }
 
+    private Hackathon trovaHackathon(UUID idHackathon) {
+        return hackathonRepository.trovaPerId(idHackathon)
+                .orElseThrow(() -> new RisorsaNonTrovataException("Hackathon non trovato"));
+    }
+
     private Utente trovaUtente(UUID idUtente) {
         return utenteRepository.trovaPerId(idUtente)
                 .orElseThrow(() -> new RisorsaNonTrovataException("Utente non trovato"));
+    }
+
+    private static void richiediOrganizzatore(Utente utente, Hackathon hackathon) {
+        if (!hackathon.isOrganizzatore(utente)) {
+            throw new AccessoNegatoException("Operazione non consentita: solo l'organizzatore dell'hackathon");
+        }
     }
 }
