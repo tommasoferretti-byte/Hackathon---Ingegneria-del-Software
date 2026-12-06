@@ -8,6 +8,7 @@ import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.repository.InvitoRepository;
+import it.unicam.hackhub.repository.SottomissioneRepository;
 import it.unicam.hackhub.repository.TeamRepository;
 import it.unicam.hackhub.repository.UtenteRepository;
 import it.unicam.hackhub.util.Cifratura;
@@ -46,6 +47,8 @@ abstract class ControllerTestSupport {
     protected InvitoRepository inviti;
     @Autowired
     protected HackathonRepository hackathons;
+    @Autowired
+    protected SottomissioneRepository sottomissioni;
 
     @Autowired
     protected AccountController account;
@@ -53,6 +56,8 @@ abstract class ControllerTestSupport {
     protected TeamController teamController;
     @Autowired
     protected HackathonController hackathonController;
+    @Autowired
+    protected SottomissioneController sottomissioneController;
 
     protected Admin admin;
     protected Utente organizzatore;
@@ -105,5 +110,14 @@ abstract class ControllerTestSupport {
             teamController.accettaInvito(membro, teamController.invitaUtente(leader, membro.getEmail()).getIdInvito());
         }
         return team;
+    }
+
+    /** Porta l'hackathon in corso con il team indicato iscritto. */
+    protected Hackathon hackathonInCorso(Team team) {
+        Hackathon hackathon = creaHackathon();
+        teamController.iscriviTeam(team.getLeader(), hackathon.getIdHackathon());
+        vaiA(DOPO_SCADENZA_ISCRIZIONI.plusDays(1));
+        hackathonController.avanzaStato(organizzatore, hackathon.getIdHackathon());
+        return hackathon;
     }
 }
