@@ -8,6 +8,10 @@ public interface HackathonRepository extends Repository<Hackathon> {
 
     List<Hackathon> findAllByOrderByDataInizioAscNomeAsc();
 
+    default void elimina(Hackathon hackathon) {
+        delete(hackathon);
+    }
+
     @Override
     default List<Hackathon> trovaTutti() {
         return findAllByOrderByDataInizioAscNomeAsc();

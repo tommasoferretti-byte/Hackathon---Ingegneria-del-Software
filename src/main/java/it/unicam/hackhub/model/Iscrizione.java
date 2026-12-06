@@ -48,6 +48,11 @@ public class Iscrizione extends Entita {
         stato = StatoIscrizione.SQUALIFICATA;
     }
 
+    /** L'iscrizione decade perché l'hackathon è stato eliminato. */
+    public void annulla() {
+        stato = StatoIscrizione.ANNULLATA;
+    }
+
     public UUID getIdIscrizione() {
         return getId();
     }
