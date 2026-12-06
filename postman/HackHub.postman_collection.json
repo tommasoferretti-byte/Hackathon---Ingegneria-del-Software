@@ -1,0 +1,1477 @@
+{
+  "info": {
+    "_postman_id": "7c9f63a9-9d63-564e-8490-198d0f8c173e",
+    "name": "HackHub - API REST",
+    "description": "Chiamate alle API REST di HackHub (versione Spring Boot), una per ogni caso d'uso del modello.\n\n1. Avviare l'applicazione (`mvn spring-boot:run`, porta 8080).\n2. Importare in Postman questa collection e l'environment `HackHub - locale`.\n3. Eseguire le cartelle in ordine, oppure tutta la collection con il Collection Runner: ogni richiesta salva token e identificativi nelle variabili usate dalle successive e verifica la risposta con dei test.\n\nAccount creati all'avvio: admin (Admin), marco (organizzatore), giulia (giudice), luca e sara (mentori), tutti con email <username>@hackhub.it e password password123. La collection va eseguita su un'applicazione appena avviata (database H2 in memoria).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Preparazione",
+      "description": "Imposta la data simulata prima della scadenza delle iscrizioni.",
+      "item": [
+        {
+          "name": "Imposta la data simulata (1 maggio 2026)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Data simulata impostata\", function () {",
+                  "    pm.expect(dati.dataOra).to.eql(\"2026-05-01T10:00:00\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/orologio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "orologio"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataOra\": \"2026-05-01T10:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Legge la data simulata",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Data corrente\", function () {",
+                  "    pm.expect(dati.dataOra).to.eql(\"2026-05-01T10:00:00\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/orologio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "orologio"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Account",
+      "description": "Casi d'uso Registrazione, Login e Gestisce privilegi account.",
+      "item": [
+        {
+          "name": "Login di Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Token restituito\", function () {",
+                  "    pm.expect(dati.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenAdmin\", dati.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@hackhub.it\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login con password errata",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(400);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@hackhub.it\",\n  \"password\": \"sbagliata\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login di Marco (organizzatore)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Token restituito\", function () {",
+                  "    pm.expect(dati.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenOrganizzatore\", dati.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"marco@hackhub.it\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login di Giulia (giudice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Token restituito\", function () {",
+                  "    pm.expect(dati.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenGiudice\", dati.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"giulia@hackhub.it\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login di Luca (mentore)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Token restituito\", function () {",
+                  "    pm.expect(dati.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenMentore\", dati.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"luca@hackhub.it\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrazione di Alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Ruolo iniziale UTENTE\", function () {",
+                  "    pm.expect(dati.ruolo).to.eql(\"UTENTE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/registrazione",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "registrazione"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Alice\",\n  \"cognome\": \"Rossi\",\n  \"username\": \"alice\",\n  \"email\": \"alice@hackhub.it\",\n  \"password\": \"password1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrazione con email già usata",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(400);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/registrazione",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "registrazione"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Alice\",\n  \"cognome\": \"Neri\",\n  \"username\": \"alice2\",\n  \"email\": \"alice@hackhub.it\",\n  \"password\": \"password9\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrazione di Bruno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Ruolo iniziale UTENTE\", function () {",
+                  "    pm.expect(dati.ruolo).to.eql(\"UTENTE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/registrazione",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "registrazione"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Bruno\",\n  \"cognome\": \"Bianchi\",\n  \"username\": \"bruno\",\n  \"email\": \"bruno@hackhub.it\",\n  \"password\": \"password2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrazione di Carla",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Ruolo iniziale UTENTE\", function () {",
+                  "    pm.expect(dati.ruolo).to.eql(\"UTENTE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/registrazione",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "registrazione"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Carla\",\n  \"cognome\": \"Verdi\",\n  \"username\": \"carla\",\n  \"email\": \"carla@hackhub.it\",\n  \"password\": \"password3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrazione di Dario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Ruolo iniziale UTENTE\", function () {",
+                  "    pm.expect(dati.ruolo).to.eql(\"UTENTE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/registrazione",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "registrazione"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Dario\",\n  \"cognome\": \"Gialli\",\n  \"username\": \"dario\",\n  \"email\": \"dario@hackhub.it\",\n  \"password\": \"password4\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrazione di Elena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Ruolo iniziale UTENTE\", function () {",
+                  "    pm.expect(dati.ruolo).to.eql(\"UTENTE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/registrazione",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "registrazione"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Elena\",\n  \"cognome\": \"Blu\",\n  \"username\": \"elena\",\n  \"email\": \"elena@hackhub.it\",\n  \"password\": \"password5\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login di Alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Token restituito\", function () {",
+                  "    pm.expect(dati.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenAlice\", dati.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@hackhub.it\",\n  \"password\": \"password1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login di Bruno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Token restituito\", function () {",
+                  "    pm.expect(dati.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenBruno\", dati.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bruno@hackhub.it\",\n  \"password\": \"password2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login di Carla",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Token restituito\", function () {",
+                  "    pm.expect(dati.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenCarla\", dati.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"carla@hackhub.it\",\n  \"password\": \"password3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login di Elena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Token restituito\", function () {",
+                  "    pm.expect(dati.token).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenElena\", dati.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"elena@hackhub.it\",\n  \"password\": \"password5\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Profilo senza token (non autenticato)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(401);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/profilo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "profilo"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Elenco degli account (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Contiene gli account registrati\", function () {",
+                  "    pm.expect(dati.map(u => u.username)).to.include.members([\"alice\", \"bruno\", \"giulia\", \"luca\", \"sara\", \"dario\"]);",
+                  "});",
+                  "pm.collectionVariables.set(\"idGiudice\", dati.find(u => u.username === \"giulia\").id);",
+                  "pm.collectionVariables.set(\"idMentore\", dati.find(u => u.username === \"luca\").id);",
+                  "pm.collectionVariables.set(\"idSara\", dati.find(u => u.username === \"sara\").id);",
+                  "pm.collectionVariables.set(\"idDario\", dati.find(u => u.username === \"dario\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "account"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Elenco degli account da un utente non Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(403);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/account",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "account"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Gestisce privilegi account: Dario diventa mentore",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Nuovo ruolo MENTORE\", function () {",
+                  "    pm.expect(dati.ruolo).to.eql(\"MENTORE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/account/{{idDario}}/ruolo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "account",
+                "{{idDario}}",
+                "ruolo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ruolo\": \"MENTORE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Profilo di Alice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Dati del profilo\", function () {",
+                  "    pm.expect(dati.username).to.eql(\"alice\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/profilo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "profilo"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Hackathon",
+      "description": "Casi d'uso Crea hackathon e Visualizza elenco e dettagli hackathon.",
+      "item": [
+        {
+          "name": "Crea hackathon (organizzatore)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Stato IN_ISCRIZIONE\", function () {",
+                  "    pm.expect(dati.stato).to.eql(\"IN_ISCRIZIONE\");",
+                  "});",
+                  "pm.collectionVariables.set(\"idHackathon\", dati.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"HackHub Spring Boot\",\n  \"regolamento\": \"Progetti open source, team di massimo 3 persone\",\n  \"scadenzaIscrizioni\": \"2026-05-10T23:59:00\",\n  \"dataInizio\": \"2026-05-12\",\n  \"dataFine\": \"2026-05-14\",\n  \"luogo\": \"Camerino\",\n  \"premio\": 1500,\n  \"dimensioneMassimaTeam\": 3,\n  \"idGiudice\": \"{{idGiudice}}\",\n  \"idMentori\": [\n    \"{{idMentore}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crea un secondo hackathon (da eliminare)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.collectionVariables.set(\"idHackathonProva\", dati.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Hackathon di prova\",\n  \"regolamento\": \"Regolamento di prova\",\n  \"scadenzaIscrizioni\": \"2026-06-01T23:59:00\",\n  \"dataInizio\": \"2026-06-05\",\n  \"dataFine\": \"2026-06-06\",\n  \"luogo\": \"Ancona\",\n  \"premio\": 500,\n  \"dimensioneMassimaTeam\": 4,\n  \"idGiudice\": \"{{idGiudice}}\",\n  \"idMentori\": [\n    \"{{idSara}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crea hackathon senza essere organizzatore",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(403);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Non autorizzato\",\n  \"regolamento\": \"-\",\n  \"scadenzaIscrizioni\": \"2026-06-01T23:59:00\",\n  \"dataInizio\": \"2026-06-05\",\n  \"dataFine\": \"2026-06-06\",\n  \"luogo\": \"Macerata\",\n  \"premio\": 0,\n  \"dimensioneMassimaTeam\": 2,\n  \"idGiudice\": \"{{idGiudice}}\",\n  \"idMentori\": [\n    \"{{idMentore}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crea hackathon con date non coerenti",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(400);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Date errate\",\n  \"regolamento\": \"-\",\n  \"scadenzaIscrizioni\": \"2026-06-10T23:59:00\",\n  \"dataInizio\": \"2026-06-05\",\n  \"dataFine\": \"2026-06-06\",\n  \"luogo\": \"Macerata\",\n  \"premio\": 0,\n  \"dimensioneMassimaTeam\": 2,\n  \"idGiudice\": \"{{idGiudice}}\",\n  \"idMentori\": [\n    \"{{idMentore}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Visualizza elenco hackathon (senza login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Due hackathon in elenco\", function () {",
+                  "    pm.expect(dati.length).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Visualizza dettagli hackathon (senza login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Nome dell'hackathon\", function () {",
+                  "    pm.expect(dati.nome).to.eql(\"HackHub Spring Boot\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenOrganizzatore",
+      "value": ""
+    },
+    {
+      "key": "tokenGiudice",
+      "value": ""
+    },
+    {
+      "key": "tokenMentore",
+      "value": ""
+    },
+    {
+      "key": "tokenAlice",
+      "value": ""
+    },
+    {
+      "key": "tokenBruno",
+      "value": ""
+    },
+    {
+      "key": "tokenCarla",
+      "value": ""
+    },
+    {
+      "key": "tokenElena",
+      "value": ""
+    },
+    {
+      "key": "idGiudice",
+      "value": ""
+    },
+    {
+      "key": "idMentore",
+      "value": ""
+    },
+    {
+      "key": "idSara",
+      "value": ""
+    },
+    {
+      "key": "idDario",
+      "value": ""
+    },
+    {
+      "key": "idHackathon",
+      "value": ""
+    },
+    {
+      "key": "idHackathonProva",
+      "value": ""
+    },
+    {
+      "key": "idTeam",
+      "value": ""
+    },
+    {
+      "key": "idTeamBeta",
+      "value": ""
+    },
+    {
+      "key": "idInvito",
+      "value": ""
+    },
+    {
+      "key": "idInvitoElena",
+      "value": ""
+    },
+    {
+      "key": "idInvitoElenaBeta",
+      "value": ""
+    },
+    {
+      "key": "idSottomissione",
+      "value": ""
+    },
+    {
+      "key": "idRichiesta",
+      "value": ""
+    },
+    {
+      "key": "idSegnalazione",
+      "value": ""
+    },
+    {
+      "key": "idSegnalazioneBeta",
+      "value": ""
+    }
+  ]
+}
