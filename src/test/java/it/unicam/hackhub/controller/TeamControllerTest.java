@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -103,5 +104,26 @@ class TeamControllerTest extends ControllerTestSupport {
         vaiA(DOPO_SCADENZA_ISCRIZIONI);
 
         assertThrows(HackHubException.class, () -> teamController.iscriviTeam(alice, hackathon.getIdHackathon()));
+    }
+
+    @Test
+    void soloIlLeaderEliminaIlTeamSeNonEIscrittoAUnHackathonInCorso() {
+        Team team = creaTeam("Alfa", alice, bruno);
+        Utente carla = registra("carla");
+        Invito inAttesa = teamController.invitaUtente(alice, "carla@test.it");
+
+        assertThrows(AccessoNegatoException.class, () -> teamController.eliminaTeam(bruno));
+        teamController.eliminaTeam(alice);
+
+        assertEquals(StatoTeam.ELIMINATO, team.getStato());
+        assertTrue(alice.isLibero() && bruno.isLibero());
+        assertFalse(teamController.getTeam().contains(team));
+        assertFalse(inAttesa.isInAttesa());
+        assertTrue(carla.isLibero());
+
+        Team beta = teamController.creaTeam(alice, "Beta", "desc");
+        teamController.iscriviTeam(alice, creaHackathon().getIdHackathon());
+        assertThrows(HackHubException.class, () -> teamController.eliminaTeam(alice));
+        assertEquals(StatoTeam.ATTIVO, beta.getStato());
     }
 }
