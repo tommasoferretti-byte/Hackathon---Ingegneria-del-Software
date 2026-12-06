@@ -13,7 +13,7 @@
 
     <groupId>it.unicam</groupId>
     <artifactId>hackhub-spring</artifactId>
-    <version>2.0.0</version>
+    <version>3.0.0</version>
     <name>HackHub Spring Boot</name>
     <description>Piattaforma per la gestione di hackathon - versione Spring Boot con API REST</description>
 
