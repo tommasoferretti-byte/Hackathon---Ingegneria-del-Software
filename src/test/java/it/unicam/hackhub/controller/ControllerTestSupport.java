@@ -8,6 +8,7 @@ import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.repository.InvitoRepository;
+import it.unicam.hackhub.repository.RichiestaSupportoRepository;
 import it.unicam.hackhub.repository.SottomissioneRepository;
 import it.unicam.hackhub.repository.TeamRepository;
 import it.unicam.hackhub.repository.UtenteRepository;
@@ -49,6 +50,8 @@ abstract class ControllerTestSupport {
     protected HackathonRepository hackathons;
     @Autowired
     protected SottomissioneRepository sottomissioni;
+    @Autowired
+    protected RichiestaSupportoRepository richieste;
 
     @Autowired
     protected AccountController account;
@@ -58,6 +61,8 @@ abstract class ControllerTestSupport {
     protected HackathonController hackathonController;
     @Autowired
     protected SottomissioneController sottomissioneController;
+    @Autowired
+    protected SupportoController supportoController;
 
     protected Admin admin;
     protected Utente organizzatore;
