@@ -1,10 +1,11 @@
 package it.unicam.hackhub.model.stato.hackathon;
 
+import it.unicam.hackhub.exception.HackHubException;
 import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Team;
 
 /**
- * Fase di valutazione delle sottomissioni. L'organizzatore conclude l'hackathon quando la valutazione è terminata.
+ * Il giudice valuta le sottomissioni. L'hackathon si conclude con la proclamazione del vincitore.
  */
 public class InValutazioneStato implements StatoHackathon {
 
@@ -20,6 +21,9 @@ public class InValutazioneStato implements StatoHackathon {
 
     @Override
     public void avanza(Hackathon hackathon) {
+        if (hackathon.getVincitore() == null) {
+            throw new HackHubException("L'hackathon si conclude con la proclamazione del team vincitore");
+        }
         hackathon.setStato(new ConclusoStato());
     }
 
