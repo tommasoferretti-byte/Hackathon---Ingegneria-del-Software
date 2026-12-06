@@ -8,6 +8,7 @@ import it.unicam.hackhub.web.dto.Risposte.TeamDto;
 import it.unicam.hackhub.web.sicurezza.UtenteCorrente;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,6 +43,13 @@ public class TeamApi {
     @ResponseStatus(HttpStatus.CREATED)
     public TeamDto crea(@UtenteCorrente Utente utente, @Valid @RequestBody Richieste.NuovoTeam r) {
         return TeamDto.da(controller.creaTeam(utente, r.nome(), r.descrizione()));
+    }
+
+    /** Il Team leader elimina il proprio team. */
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void elimina(@UtenteCorrente Utente leader) {
+        controller.eliminaTeam(leader);
     }
 
     @PostMapping("/lascia")

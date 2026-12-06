@@ -2,9 +2,11 @@ package it.unicam.hackhub.web.dto;
 
 import it.unicam.hackhub.model.Admin;
 import it.unicam.hackhub.model.Call;
+import it.unicam.hackhub.model.EsitoPagamento;
 import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Invito;
 import it.unicam.hackhub.model.Iscrizione;
+import it.unicam.hackhub.model.Pagamento;
 import it.unicam.hackhub.model.RichiestaSupporto;
 import it.unicam.hackhub.model.Segnalazione;
 import it.unicam.hackhub.model.Sottomissione;
@@ -14,6 +16,7 @@ import it.unicam.hackhub.model.StatoSegnalazione;
 import it.unicam.hackhub.model.StatoTeam;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
+import it.unicam.hackhub.model.Valutazione;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -86,13 +89,14 @@ public final class Risposte {
                                      LocalDateTime scadenzaIscrizioni, LocalDate dataInizio, LocalDate dataFine,
                                      String luogo, double premio, int dimensioneMassimaTeam,
                                      UtenteBreve organizzatore, UtenteBreve giudice, List<UtenteBreve> mentori,
-                                     List<TeamBreve> teamIscritti) {
+                                     List<TeamBreve> teamIscritti, TeamBreve vincitore) {
         public static HackathonDettaglio da(Hackathon h) {
             return new HackathonDettaglio(h.getIdHackathon(), h.getNome(), h.getStato().getNome(), h.getRegolamento(),
                     h.getScadenzaIscrizioni(), h.getDataInizio(), h.getDataFine(), h.getLuogo(), h.getPremio(),
                     h.getDimensioneMassimaTeam(), UtenteBreve.da(h.getOrganizzatore()), UtenteBreve.da(h.getGiudice()),
                     h.getMentori().stream().map(UtenteBreve::da).toList(),
-                    h.getIscrizioniConfermate().stream().map(i -> TeamBreve.da(i.getTeam())).toList());
+                    h.getIscrizioniConfermate().stream().map(i -> TeamBreve.da(i.getTeam())).toList(),
+                    TeamBreve.da(h.getVincitore()));
         }
     }
 
@@ -104,11 +108,21 @@ public final class Risposte {
         }
     }
 
+    public record ValutazioneDto(UUID id, String giudizio, int punteggio, LocalDateTime dataValutazione,
+                                 UtenteBreve giudice) {
+        public static ValutazioneDto da(Valutazione v) {
+            return v == null ? null : new ValutazioneDto(v.getIdValutazione(), v.getGiudizio(), v.getPunteggio(),
+                    v.getDataValutazione(), UtenteBreve.da(v.getGiudice()));
+        }
+    }
+
     public record SottomissioneDto(UUID id, TeamBreve team, String titolo, String descrizione, String linkRepository,
-                                   LocalDateTime dataInvio, LocalDateTime dataUltimaModifica) {
+                                   LocalDateTime dataInvio, LocalDateTime dataUltimaModifica,
+                                   ValutazioneDto valutazione) {
         public static SottomissioneDto da(Sottomissione s) {
             return new SottomissioneDto(s.getIdSottomissione(), TeamBreve.da(s.getTeam()), s.getTitolo(),
-                    s.getDescrizione(), s.getLinkRepository(), s.getDataInvio(), s.getDataUltimaModifica());
+                    s.getDescrizione(), s.getLinkRepository(), s.getDataInvio(), s.getDataUltimaModifica(),
+                    ValutazioneDto.da(s.getValutazione()));
         }
     }
 
@@ -132,6 +146,17 @@ public final class Risposte {
             return new SegnalazioneDto(s.getIdSegnalazione(), TeamBreve.da(s.getTeam()), UtenteBreve.da(s.getMentore()),
                     s.getMotivazione(), s.getStato(), s.getDataSegnalazione());
         }
+    }
+
+    public record PagamentoDto(UUID id, String iuv, double importo, LocalDateTime data, EsitoPagamento esito) {
+        public static PagamentoDto da(Pagamento p) {
+            return p == null ? null : new PagamentoDto(p.getIdPagamento(), p.getIuv(), p.getImporto(), p.getData(),
+                    p.getEsito());
+        }
+    }
+
+    /** Esito della proclamazione: hackathon concluso ed eventuale premio erogato. */
+    public record ProclamazioneDto(HackathonDettaglio hackathon, PagamentoDto pagamento) {
     }
 
     public record Errore(int stato, String errore, String messaggio) {

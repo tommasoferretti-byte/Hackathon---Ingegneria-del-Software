@@ -4,6 +4,7 @@ import it.unicam.hackhub.controller.SottomissioneController;
 import it.unicam.hackhub.model.Utente;
 import it.unicam.hackhub.web.dto.Richieste;
 import it.unicam.hackhub.web.dto.Risposte.SottomissioneDto;
+import it.unicam.hackhub.web.dto.Risposte.ValutazioneDto;
 import it.unicam.hackhub.web.sicurezza.UtenteCorrente;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -51,5 +52,12 @@ public class SottomissioneApi {
     @GetMapping("/api/hackathon/{id}/sottomissioni")
     public List<SottomissioneDto> sottomissioniHackathon(@UtenteCorrente Utente utente, @PathVariable UUID id) {
         return controller.getSottomissioni(utente, id).stream().map(SottomissioneDto::da).toList();
+    }
+
+    @PostMapping("/api/sottomissioni/{id}/valutazione")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ValutazioneDto valuta(@UtenteCorrente Utente giudice, @PathVariable UUID id,
+                                 @Valid @RequestBody Richieste.NuovaValutazione r) {
+        return ValutazioneDto.da(controller.valutaSottomissione(giudice, id, r.giudizio(), r.punteggio()));
     }
 }
