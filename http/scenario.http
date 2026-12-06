@@ -1,4 +1,4 @@
-### HackHub - scenario delle API REST (iterazione 3)
+### HackHub - scenario delle API REST (iterazione 4)
 # Da IntelliJ IDEA: avviare HackHubApplication, aprire questo file ed eseguire le richieste in ordine
 # (pulsante "Run" accanto a ogni richiesta, oppure "Run All").
 # Gli script dopo ">" salvano token e identificativi nelle variabili usate dalle richieste successive.
@@ -219,9 +219,42 @@ Content-Type: application/json
 POST {{base}}/api/hackathon/{{hackathon}}/avanza
 Authorization: Bearer {{org}}
 
-### Fine della valutazione: l'hackathon passa a CONCLUSO
-POST {{base}}/api/hackathon/{{hackathon}}/avanza
+### Valuta sottomissione (Giudice)
+POST {{base}}/api/account/login
+Content-Type: application/json
+
+{ "email": "giulia@hackhub.it", "password": "password123" }
+
+> {% client.global.set("giudice", response.body.token); %}
+
+###
+POST {{base}}/api/sottomissioni/{{sottomissione}}/valutazione
+Authorization: Bearer {{giudice}}
+Content-Type: application/json
+
+{ "giudizio": "Idea solida e ben realizzata", "punteggio": 9 }
+
+### Proclama team vincitore ed Eroga premio (PagoPA tramite Adapter)
+POST {{base}}/api/hackathon/{{hackathon}}/vincitore
 Authorization: Bearer {{org}}
+Content-Type: application/json
+
+{ "id": "{{team}}" }
+
+### Gestisce il proprio profilo
+PUT {{base}}/api/account/profilo
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "nome": "Alice", "cognome": "Rossi", "username": "alice.rossi", "passwordAttuale": "password1", "nuovaPassword": "nuovapassword" }
+
+### Elimina team (Team leader, l'hackathon è concluso)
+DELETE {{base}}/api/team
+Authorization: Bearer {{alice}}
+
+### Logout
+POST {{base}}/api/account/logout
+Authorization: Bearer {{alice}}
 
 ### Dettagli finali dell'hackathon (Visitatore)
 GET {{base}}/api/hackathon/{{hackathon}}

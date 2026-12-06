@@ -23,13 +23,14 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
  * Scenario completo eseguito attraverso le API REST, come farebbe un client: dalla registrazione
- * degli utenti fino alla conclusione dell'hackathon, con supporto e segnalazioni, verificando anche i codici di errore.
+ * degli utenti fino alla proclamazione del vincitore, all'eliminazione e al logout, verificando anche i codici di errore.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -156,8 +157,46 @@ class ScenarioApiTest {
         chiama(put("/api/sottomissioni"), alice, sottomissione, 400);
         assertEquals("IN_VALUTAZIONE", chiama(post("/api/hackathon/" + idHackathon + "/avanza"), org, null, 200)
                 .get("stato").asText());
-        assertEquals("CONCLUSO", chiama(post("/api/hackathon/" + idHackathon + "/avanza"), org, null, 200)
-                .get("stato").asText());
+
+        // Valuta sottomissione, Proclama team vincitore ed Eroga premio
+        chiama(post("/api/hackathon/" + idHackathon + "/avanza"), org, null, 400);
+        chiama(post("/api/hackathon/" + idHackathon + "/vincitore"), org, Map.of("id", idTeam), 400);
+        chiama(post("/api/sottomissioni/" + idSottomissione + "/valutazione"), mentore,
+                Map.of("giudizio", "Ottimo", "punteggio", 9), 403);
+        chiama(post("/api/sottomissioni/" + idSottomissione + "/valutazione"), login("giudice"),
+                Map.of("giudizio", "Ottimo", "punteggio", 11), 400);
+        assertEquals(9, chiama(post("/api/sottomissioni/" + idSottomissione + "/valutazione"), login("giudice"),
+                Map.of("giudizio", "Ottimo lavoro", "punteggio", 9), 201).get("punteggio").asInt());
+        JsonNode proclamazione = chiama(post("/api/hackathon/" + idHackathon + "/vincitore"), org,
+                Map.of("id", idTeam), 200);
+        assertEquals("CONCLUSO", proclamazione.get("hackathon").get("stato").asText());
+        assertEquals("Alfa", proclamazione.get("hackathon").get("vincitore").get("nome").asText());
+        assertEquals("ESEGUITO", proclamazione.get("pagamento").get("esito").asText());
+        assertEquals(2000, proclamazione.get("pagamento").get("importo").asDouble());
+        chiama(delete("/api/hackathon/" + idHackathon), org, null, 400);
+
+        // Elimina team ed Elimina Hackathon
+        chiama(delete("/api/team"), bruno, null, 403);
+        chiama(delete("/api/team"), alice, null, 204);
+        assertTrue(chiama(get("/api/account/profilo"), bruno, null, 200).get("team").isNull());
+        Map<String, Object> annullato = Map.of("nome", "Annullato", "regolamento", "x",
+                "scadenzaIscrizioni", "2026-05-10T23:59:00", "dataInizio", "2026-05-12", "dataFine", "2026-05-14",
+                "luogo", "Macerata", "premio", 100, "dimensioneMassimaTeam", 3,
+                "idGiudice", id("giudice"), "idMentori", List.of(id("mentore")));
+        String idAnnullato = chiama(post("/api/hackathon"), org, annullato, 201).get("id").asText();
+        chiama(delete("/api/hackathon/" + idAnnullato), org, null, 204);
+        chiama(get("/api/hackathon/" + idAnnullato), null, null, 404);
+
+        // Gestisce il proprio profilo e Logout
+        chiama(put("/api/account/profilo"), alice, Map.of("nome", "Alice", "cognome", "Rossi", "username", "bruno"), 400);
+        chiama(put("/api/account/profilo"), alice, Map.of("nome", "Alice", "cognome", "Rossi", "username", "alice.r",
+                "passwordAttuale", "sbagliata", "nuovaPassword", "nuovapassword"), 400);
+        assertEquals("alice.r", chiama(put("/api/account/profilo"), alice, Map.of("nome", "Alice", "cognome", "Rossi",
+                "username", "alice.r", "passwordAttuale", PASSWORD, "nuovaPassword", "nuovapassword"), 200)
+                .get("username").asText());
+        chiama(post("/api/account/logout"), alice, null, 204);
+        chiama(get("/api/account/profilo"), alice, null, 401);
+        chiama(post("/api/account/login"), null, Map.of("email", "alice@api.it", "password", "nuovapassword"), 200);
     }
 
     private String registraELogin(String username) throws Exception {
