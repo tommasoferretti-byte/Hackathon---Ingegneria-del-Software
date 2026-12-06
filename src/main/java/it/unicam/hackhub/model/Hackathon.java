@@ -12,6 +12,7 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
@@ -71,6 +72,11 @@ public class Hackathon extends Entita {
     @OrderBy("dataIscrizione")
     private List<Iscrizione> iscrizioni = new ArrayList<>();
 
+    @OneToMany(cascade = {CascadeType.PERSIST, CascadeType.REMOVE}, orphanRemoval = true)
+    @JoinColumn(name = "hackathon_id")
+    @OrderBy("dataSegnalazione")
+    private List<Segnalazione> segnalazioni = new ArrayList<>();
+
     protected Hackathon() {
         // richiesto da JPA
     }
@@ -110,9 +116,13 @@ public class Hackathon extends Entita {
         return organizzatore.equals(utente);
     }
 
+    public boolean isMentore(Utente utente) {
+        return mentori.contains(utente);
+    }
+
     /** Vero se l'utente è organizzatore, giudice o mentore di questo hackathon. */
     public boolean isStaff(Utente utente) {
-        return isOrganizzatore(utente) || (giudice != null && giudice.equals(utente)) || mentori.contains(utente);
+        return isOrganizzatore(utente) || (giudice != null && giudice.equals(utente)) || isMentore(utente);
     }
 
     // ---------------------------------------------------------------- iscrizioni (delegate allo stato)
@@ -195,6 +205,23 @@ public class Hackathon extends Entita {
 
     public boolean isConcluso() {
         return stato instanceof ConclusoStato;
+    }
+
+    // ---------------------------------------------------------------- segnalazioni
+
+    public void aggiungiSegnalazione(Segnalazione segnalazione) {
+        segnalazioni.add(segnalazione);
+    }
+
+    public Segnalazione getSegnalazione(UUID idSegnalazione) {
+        return segnalazioni.stream()
+                .filter(s -> s.getIdSegnalazione().equals(idSegnalazione))
+                .findFirst()
+                .orElseThrow(() -> new HackHubException("Segnalazione non trovata"));
+    }
+
+    public List<Segnalazione> getSegnalazioni() {
+        return Collections.unmodifiableList(segnalazioni);
     }
 
     // ---------------------------------------------------------------- getter
