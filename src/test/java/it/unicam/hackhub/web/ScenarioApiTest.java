@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * Scenario completo eseguito attraverso le API REST, come farebbe un client: dalla registrazione
- * degli utenti fino all'iscrizione del team all'hackathon, verificando anche i codici di errore.
+ * degli utenti fino alla conclusione dell'hackathon, verificando anche i codici di errore.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -98,6 +98,44 @@ class ScenarioApiTest {
         chiama(post("/api/hackathon/" + idHackathon + "/iscrizioni"), alice, null, 400);
         chiama(post("/api/hackathon/00000000-0000-0000-0000-000000000000/iscrizioni"), alice, null, 404);
         chiama(post("/api/team/lascia"), bruno, null, 400);
+
+        // Visualizza elenco e dettagli (Visitatore), Aggiunge mentore
+        assertEquals(1, chiama(get("/api/hackathon"), null, null, 200).size());
+        assertEquals(1, chiama(get("/api/hackathon/" + idHackathon), null, null, 200).get("teamIscritti").size());
+        chiama(get("/api/hackathon/00000000-0000-0000-0000-000000000000"), null, null, 404);
+        String sara = registraELogin("sara");
+        chiama(post("/api/hackathon/" + idHackathon + "/mentori"), org, Map.of("id", id("sara")), 400);
+        chiama(put("/api/admin/account/" + id("sara") + "/ruolo"), admin, Map.of("ruolo", "MENTORE"), 200);
+        assertEquals(2, chiama(post("/api/hackathon/" + idHackathon + "/mentori"), org, Map.of("id", id("sara")), 200)
+                .get("mentori").size());
+
+        // Gestisce stato Hackathon: inizio
+        chiama(post("/api/hackathon/" + idHackathon + "/avanza"), org, null, 400);
+        impostaData("2026-04-12T09:00:00");
+        chiama(post("/api/hackathon/" + idHackathon + "/avanza"), alice, null, 403);
+        assertEquals("IN_CORSO", chiama(post("/api/hackathon/" + idHackathon + "/avanza"), org, null, 200)
+                .get("stato").asText());
+
+        // Invia, Modifica e Visualizza sottomissione
+        Map<String, Object> sottomissione = Map.of("titolo", "EcoTrack", "descrizione", "Consumi",
+                "linkRepository", "https://github.com/alfa/ecotrack");
+        String idSottomissione = chiama(post("/api/sottomissioni"), bruno, sottomissione, 201).get("id").asText();
+        chiama(post("/api/sottomissioni"), alice, sottomissione, 400);
+        chiama(put("/api/sottomissioni"), alice, Map.of("titolo", "EcoTrack 2", "descrizione", "Consumi e IA",
+                "linkRepository", "https://github.com/alfa/ecotrack"), 200);
+        chiama(get("/api/hackathon/" + idHackathon + "/sottomissioni"), alice, null, 403);
+        assertEquals("EcoTrack 2", chiama(get("/api/hackathon/" + idHackathon + "/sottomissioni"), sara, null, 200)
+                .get(0).get("titolo").asText());
+        assertEquals("EcoTrack 2", chiama(get("/api/sottomissioni/" + idSottomissione), bruno, null, 200)
+                .get("titolo").asText());
+
+        // Fine dell'hackathon: valutazione
+        impostaData("2026-04-15T09:00:00");
+        chiama(put("/api/sottomissioni"), alice, sottomissione, 400);
+        assertEquals("IN_VALUTAZIONE", chiama(post("/api/hackathon/" + idHackathon + "/avanza"), org, null, 200)
+                .get("stato").asText());
+        assertEquals("CONCLUSO", chiama(post("/api/hackathon/" + idHackathon + "/avanza"), org, null, 200)
+                .get("stato").asText());
     }
 
     private String registraELogin(String username) throws Exception {
