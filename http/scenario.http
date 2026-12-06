@@ -1,4 +1,4 @@
-### HackHub - scenario delle API REST (iterazione 2)
+### HackHub - scenario delle API REST (iterazione 3)
 # Da IntelliJ IDEA: avviare HackHubApplication, aprire questo file ed eseguire le richieste in ordine
 # (pulsante "Run" accanto a ogni richiesta, oppure "Run All").
 # Gli script dopo ">" salvano token e identificativi nelle variabili usate dalle richieste successive.
@@ -171,6 +171,43 @@ Content-Type: application/json
 ###
 GET {{base}}/api/hackathon/{{hackathon}}/sottomissioni
 Authorization: Bearer {{mentore}}
+
+### Crea richiesta di supporto (Team leader)
+POST {{base}}/api/richieste
+Authorization: Bearer {{alice}}
+Content-Type: application/json
+
+{ "descrizione": "Problemi con il deploy del backend" }
+
+> {% client.global.set("richiesta", response.body.id); %}
+
+### Visualizza richiesta di supporto (Mentore)
+GET {{base}}/api/hackathon/{{hackathon}}/richieste
+Authorization: Bearer {{mentore}}
+
+### Pianifica call (calendario esterno tramite Adapter)
+POST {{base}}/api/richieste/{{richiesta}}/call
+Authorization: Bearer {{mentore}}
+Content-Type: application/json
+
+{ "dataOra": "2026-05-12T15:00:00", "durataMinuti": 30 }
+
+### Segnala team (Mentore)
+POST {{base}}/api/hackathon/{{hackathon}}/segnalazioni
+Authorization: Bearer {{mentore}}
+Content-Type: application/json
+
+{ "idTeam": "{{team}}", "motivazione": "Sospetto uso di codice non originale" }
+
+> {% client.global.set("segnalazione", response.body.id); %}
+
+### Visualizza segnalazioni (Organizzatore)
+GET {{base}}/api/hackathon/{{hackathon}}/segnalazioni
+Authorization: Bearer {{org}}
+
+### La segnalazione è infondata: archiviazione (per squalificare: .../squalifica)
+POST {{base}}/api/hackathon/{{hackathon}}/segnalazioni/{{segnalazione}}/archiviazione
+Authorization: Bearer {{org}}
 
 ### Data simulata: dopo la fine, poi IN_VALUTAZIONE
 PUT {{base}}/api/demo/orologio
