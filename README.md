@@ -45,9 +45,6 @@ All'avvio vengono creati alcuni account dimostrativi, tutti con password `passwo
 | giulia@hackhub.it | GIUDICE |
 | luca@hackhub.it, sara@hackhub.it | MENTORE |
 
-Il file `http/scenario.http` contiene uno scenario eseguibile direttamente da IntelliJ (HTTP Client)
-che attraversa i casi d'uso dell'iterazione.
-
 ## Test
 
 ```bash
