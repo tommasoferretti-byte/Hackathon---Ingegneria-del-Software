@@ -2,6 +2,7 @@ package it.unicam.hackhub.model;
 
 import it.unicam.hackhub.util.Orologio;
 import it.unicam.hackhub.util.Validazione;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToOne;
@@ -29,6 +30,9 @@ public class Sottomissione extends Entita {
     @OneToOne(optional = false)
     private Iscrizione iscrizione;
 
+    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.REMOVE})
+    private Valutazione valutazione;
+
     protected Sottomissione() {
         // richiesto da JPA
     }
@@ -47,6 +51,14 @@ public class Sottomissione extends Entita {
         this.descrizione = descrizione;
         this.linkRepository = linkRepository;
         this.dataUltimaModifica = Orologio.adesso();
+    }
+
+    public void setValutazione(Valutazione valutazione) {
+        this.valutazione = valutazione;
+    }
+
+    public boolean isValutata() {
+        return valutazione != null;
     }
 
     public Team getTeam() {
@@ -81,8 +93,13 @@ public class Sottomissione extends Entita {
         return iscrizione;
     }
 
+    public Valutazione getValutazione() {
+        return valutazione;
+    }
+
     @Override
     public String toString() {
-        return "\"" + titolo + "\" del team " + getTeam().getNome() + " (" + linkRepository + ")";
+        return "\"" + titolo + "\" del team " + getTeam().getNome() + " (" + linkRepository + ")"
+                + (valutazione == null ? "" : " - " + valutazione);
     }
 }

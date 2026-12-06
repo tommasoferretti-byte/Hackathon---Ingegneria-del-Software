@@ -132,6 +132,16 @@ public class Team extends Entita {
         return getIscrizioneAttiva().isPresent();
     }
 
+    /** Elimina il team: tutti i membri tornano liberi. */
+    public void elimina() {
+        for (Utente membro : membri) {
+            membro.setTeam(null);
+        }
+        membri.clear();
+        leader = null;
+        stato = StatoTeam.ELIMINATO;
+    }
+
     public int contaMembri() {
         return membri.size();
     }

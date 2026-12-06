@@ -17,6 +17,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
@@ -77,6 +78,12 @@ public class Hackathon extends Entita {
     @OrderBy("dataSegnalazione")
     private List<Segnalazione> segnalazioni = new ArrayList<>();
 
+    @ManyToOne
+    private Team vincitore;
+
+    @OneToOne(cascade = {CascadeType.PERSIST, CascadeType.REMOVE})
+    private Pagamento pagamento;
+
     protected Hackathon() {
         // richiesto da JPA
     }
@@ -116,13 +123,17 @@ public class Hackathon extends Entita {
         return organizzatore.equals(utente);
     }
 
+    public boolean isGiudice(Utente utente) {
+        return giudice != null && giudice.equals(utente);
+    }
+
     public boolean isMentore(Utente utente) {
         return mentori.contains(utente);
     }
 
     /** Vero se l'utente è organizzatore, giudice o mentore di questo hackathon. */
     public boolean isStaff(Utente utente) {
-        return isOrganizzatore(utente) || (giudice != null && giudice.equals(utente)) || isMentore(utente);
+        return isOrganizzatore(utente) || isGiudice(utente) || isMentore(utente);
     }
 
     // ---------------------------------------------------------------- iscrizioni (delegate allo stato)
@@ -224,6 +235,26 @@ public class Hackathon extends Entita {
         return Collections.unmodifiableList(segnalazioni);
     }
 
+    // ---------------------------------------------------------------- vincitore ed eliminazione
+
+    public void setVincitore(Team vincitore) {
+        this.vincitore = vincitore;
+    }
+
+    public void setPagamento(Pagamento pagamento) {
+        this.pagamento = pagamento;
+    }
+
+    /** Un hackathon si può eliminare solo prima che inizi. */
+    public boolean isEliminabile() {
+        return isInIscrizione();
+    }
+
+    /** Annulla le iscrizioni dei team: l'hackathon non si svolgerà. */
+    public void elimina() {
+        iscrizioni.forEach(Iscrizione::annulla);
+    }
+
     // ---------------------------------------------------------------- getter
 
     public UUID getIdHackathon() {
@@ -280,6 +311,14 @@ public class Hackathon extends Entita {
 
     public List<Iscrizione> getIscrizioni() {
         return Collections.unmodifiableList(iscrizioni);
+    }
+
+    public Team getVincitore() {
+        return vincitore;
+    }
+
+    public Pagamento getPagamento() {
+        return pagamento;
     }
 
     @Override
