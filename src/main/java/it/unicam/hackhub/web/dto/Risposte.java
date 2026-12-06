@@ -1,11 +1,16 @@
 package it.unicam.hackhub.web.dto;
 
 import it.unicam.hackhub.model.Admin;
+import it.unicam.hackhub.model.Call;
 import it.unicam.hackhub.model.Hackathon;
 import it.unicam.hackhub.model.Invito;
 import it.unicam.hackhub.model.Iscrizione;
+import it.unicam.hackhub.model.RichiestaSupporto;
+import it.unicam.hackhub.model.Segnalazione;
 import it.unicam.hackhub.model.Sottomissione;
 import it.unicam.hackhub.model.StatoIscrizione;
+import it.unicam.hackhub.model.StatoRichiesta;
+import it.unicam.hackhub.model.StatoSegnalazione;
 import it.unicam.hackhub.model.StatoTeam;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
@@ -104,6 +109,28 @@ public final class Risposte {
         public static SottomissioneDto da(Sottomissione s) {
             return new SottomissioneDto(s.getIdSottomissione(), TeamBreve.da(s.getTeam()), s.getTitolo(),
                     s.getDescrizione(), s.getLinkRepository(), s.getDataInvio(), s.getDataUltimaModifica());
+        }
+    }
+
+    public record CallDto(UUID id, LocalDateTime dataOra, int durataMinuti, String link) {
+        public static CallDto da(Call c) {
+            return c == null ? null : new CallDto(c.getIdCall(), c.getDataOra(), c.getDurataMinuti(), c.getLink());
+        }
+    }
+
+    public record RichiestaDto(UUID id, TeamBreve team, String descrizione, StatoRichiesta stato,
+                               LocalDateTime dataRichiesta, UtenteBreve mentore, CallDto call) {
+        public static RichiestaDto da(RichiestaSupporto r) {
+            return new RichiestaDto(r.getIdRichiesta(), TeamBreve.da(r.getTeam()), r.getDescrizione(), r.getStato(),
+                    r.getDataRichiesta(), UtenteBreve.da(r.getMentore()), CallDto.da(r.getCall()));
+        }
+    }
+
+    public record SegnalazioneDto(UUID id, TeamBreve team, UtenteBreve mentore, String motivazione,
+                                  StatoSegnalazione stato, LocalDateTime dataSegnalazione) {
+        public static SegnalazioneDto da(Segnalazione s) {
+            return new SegnalazioneDto(s.getIdSegnalazione(), TeamBreve.da(s.getTeam()), UtenteBreve.da(s.getMentore()),
+                    s.getMotivazione(), s.getStato(), s.getDataSegnalazione());
         }
     }
 

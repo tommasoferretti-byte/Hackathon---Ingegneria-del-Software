@@ -22,13 +22,14 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
  * Scenario completo eseguito attraverso le API REST, come farebbe un client: dalla registrazione
- * degli utenti fino alla conclusione dell'hackathon, verificando anche i codici di errore.
+ * degli utenti fino alla conclusione dell'hackathon, con supporto e segnalazioni, verificando anche i codici di errore.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -128,6 +129,27 @@ class ScenarioApiTest {
                 .get(0).get("titolo").asText());
         assertEquals("EcoTrack 2", chiama(get("/api/sottomissioni/" + idSottomissione), bruno, null, 200)
                 .get("titolo").asText());
+
+        // Crea e Visualizza richiesta di supporto, Pianifica call
+        chiama(post("/api/richieste"), bruno, Map.of("descrizione", "Aiuto"), 403);
+        String idRichiesta = chiama(post("/api/richieste"), alice, Map.of("descrizione", "Problemi con il deploy"), 201)
+                .get("id").asText();
+        chiama(get("/api/hackathon/" + idHackathon + "/richieste"), alice, null, 403);
+        assertEquals(1, chiama(get("/api/hackathon/" + idHackathon + "/richieste"), mentore, null, 200).size());
+        JsonNode call = chiama(post("/api/richieste/" + idRichiesta + "/call"), mentore,
+                Map.of("dataOra", "2026-04-12T18:00:00", "durataMinuti", 30), 201);
+        assertTrue(call.get("link").asText().startsWith("https://meet.google.com/"));
+        chiama(post("/api/richieste/" + idRichiesta + "/call"), mentore,
+                Map.of("dataOra", "2026-04-12T19:00:00", "durataMinuti", 30), 400);
+
+        // Segnala team, Visualizza segnalazioni, archiviazione della segnalazione infondata
+        String idSegnalazione = chiama(post("/api/hackathon/" + idHackathon + "/segnalazioni"), mentore,
+                Map.of("idTeam", idTeam, "motivazione", "Sospetto plagio"), 201).get("id").asText();
+        chiama(get("/api/hackathon/" + idHackathon + "/segnalazioni"), mentore, null, 403);
+        assertEquals(1, chiama(get("/api/hackathon/" + idHackathon + "/segnalazioni"), org, null, 200).size());
+        assertEquals("ARCHIVIATA", chiama(post("/api/hackathon/" + idHackathon + "/segnalazioni/" + idSegnalazione
+                + "/archiviazione"), org, null, 200).get("stato").asText());
+        chiama(post("/api/hackathon/" + idHackathon + "/segnalazioni/" + idSegnalazione + "/squalifica"), org, null, 400);
 
         // Fine dell'hackathon: valutazione
         impostaData("2026-04-15T09:00:00");

@@ -57,6 +57,15 @@ public final class Richieste {
                                     @NotBlank String linkRepository) {
     }
 
+    public record NuovaRichiesta(@NotBlank String descrizione) {
+    }
+
+    public record NuovaCall(@NotNull LocalDateTime dataOra, @Min(1) int durataMinuti) {
+    }
+
+    public record NuovaSegnalazione(@NotNull UUID idTeam, @NotBlank String motivazione) {
+    }
+
     public record DataSimulata(@NotNull LocalDateTime dataOra) {
     }
 }
