@@ -26,7 +26,7 @@ class HackathonControllerTest extends ControllerTestSupport {
 
         assertTrue(hackathon.isInIscrizione());
         assertSame(giudice, hackathon.getGiudice());
-        assertTrue(hackathon.getMentori().contains(mentore));
+        assertTrue(hackathon.isMentore(mentore));
         assertEquals(List.of(hackathon), hackathonController.getElenco());
         assertSame(hackathon, hackathonController.getDettagli(hackathon.getIdHackathon()));
         assertThrows(HackHubException.class, () -> hackathonController.getDettagli(UUID.randomUUID()));
@@ -62,6 +62,6 @@ class HackathonControllerTest extends ControllerTestSupport {
                 () -> hackathonController.aggiungiMentore(organizzatore, hackathon.getIdHackathon(), giudice.getIdUtente()));
         hackathonController.aggiungiMentore(organizzatore, hackathon.getIdHackathon(), nuovo.getIdUtente());
 
-        assertTrue(hackathon.getMentori().contains(nuovo));
+        assertTrue(hackathon.isMentore(nuovo));
     }
 }
