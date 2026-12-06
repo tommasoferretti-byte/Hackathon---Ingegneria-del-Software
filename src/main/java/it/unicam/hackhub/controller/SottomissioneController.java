@@ -8,6 +8,7 @@ import it.unicam.hackhub.model.Iscrizione;
 import it.unicam.hackhub.model.Sottomissione;
 import it.unicam.hackhub.model.Team;
 import it.unicam.hackhub.model.Utente;
+import it.unicam.hackhub.model.Valutazione;
 import it.unicam.hackhub.repository.HackathonRepository;
 import it.unicam.hackhub.repository.SottomissioneRepository;
 import org.springframework.stereotype.Service;
@@ -17,7 +18,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Controller (GRASP) dei casi d'uso sulle sottomissioni: Invia, Modifica e Visualizza sottomissione.
+ * Controller (GRASP) dei casi d'uso sulle sottomissioni: Invia, Modifica e Visualizza sottomissione,
+ * Valuta sottomissione.
  */
 @Service
 @Transactional
@@ -75,6 +77,20 @@ public class SottomissioneController {
             throw new AccessoNegatoException("Accesso negato");
         }
         return sottomissione;
+    }
+
+    /** Caso d'uso Valuta sottomissione: il giudice assegna giudizio e punteggio durante la valutazione. */
+    public Valutazione valutaSottomissione(Utente giudice, UUID idSottomissione, String giudizio, int punteggio) {
+        Sottomissione sottomissione = trovaSottomissione(idSottomissione);
+        Hackathon hackathon = sottomissione.getIscrizione().getHackathon();
+        if (!hackathon.isGiudice(giudice) || !hackathon.isInValutazione()) {
+            throw new AccessoNegatoException("Valutazione non consentita: serve il giudice dell'hackathon "
+                    + "e l'hackathon deve essere in valutazione");
+        }
+        Valutazione valutazione = new Valutazione(giudice, giudizio, punteggio);
+        sottomissione.setValutazione(valutazione);
+        sottomissioneRepository.salva(sottomissione);
+        return valutazione;
     }
 
     /** Iscrizione del team dell'utente a un hackathon non concluso. */

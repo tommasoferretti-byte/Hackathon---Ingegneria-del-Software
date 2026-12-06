@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * Controller (GRASP) dei casi d'uso sui team: Crea team, Invita utente, Accetta invito,
- * Rifiuta invito, Lascia team e Iscrive team.
+ * Rifiuta invito, Lascia team, Iscrive team ed Elimina team.
  */
 @Service
 @Transactional
@@ -132,6 +132,25 @@ public class TeamController {
         Iscrizione iscrizione = hackathon.iscriviTeam(team);
         hackathonRepository.salva(hackathon);
         return iscrizione;
+    }
+
+    /**
+     * Caso d'uso Elimina team: il Team leader elimina il team, purché non sia iscritto a un hackathon
+     * non concluso. I membri tornano liberi e gli inviti in attesa del team vengono rifiutati.
+     */
+    public void eliminaTeam(Utente leader) {
+        Team team = richiediLeader(leader, "Solo il Team leader può eliminare il team");
+        if (team.haIscrizioneAttiva()) {
+            throw new HackHubException("Impossibile eliminare il team: è iscritto a un hackathon non concluso");
+        }
+        invitoRepository.trovaTutti().stream()
+                .filter(i -> i.getTeam().equals(team) && i.isInAttesa())
+                .forEach(i -> {
+                    i.rifiuta();
+                    invitoRepository.salva(i);
+                });
+        team.elimina();
+        teamRepository.elimina(team);
     }
 
     public List<Team> getTeam() {
