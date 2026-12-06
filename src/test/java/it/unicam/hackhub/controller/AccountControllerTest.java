@@ -7,6 +7,8 @@ import it.unicam.hackhub.model.Utente;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,6 +21,7 @@ class AccountControllerTest extends ControllerTestSupport {
 
         assertTrue(alice.haRuolo(RuoloUtente.UTENTE));
         assertSame(alice, account.login("alice@test.it", PASSWORD));
+        assertTrue(account.isAutenticato(alice));
         assertThrows(HackHubException.class, () -> account.login("alice@test.it", "sbagliata"));
         assertThrows(HackHubException.class, () -> account.login("nessuno@test.it", PASSWORD));
     }
@@ -47,5 +50,32 @@ class AccountControllerTest extends ControllerTestSupport {
                 () -> account.modificaRuolo(admin, bruno.getIdUtente(), RuoloUtente.GIUDICE));
         assertThrows(AccessoNegatoException.class, () -> account.modificaRuolo(null, alice.getIdUtente(), RuoloUtente.UTENTE));
         assertEquals(6, account.getAccount(admin).size());
+    }
+
+    @Test
+    void modificaDelProfiloConCambioPassword() {
+        Utente alice = registra("alice");
+        registra("bruno");
+
+        assertThrows(HackHubException.class, () -> account.modificaProfilo(alice, "A", "R", "bruno", null, null));
+        assertThrows(HackHubException.class,
+                () -> account.modificaProfilo(alice, "A", "R", "alice.r", "sbagliata", "nuovapassword"));
+        assertEquals("alice", alice.getUsername());
+
+        account.modificaProfilo(alice, "Alice", "Rossi", "alice.r", PASSWORD, "nuovapassword");
+
+        assertEquals("alice.r", alice.getUsername());
+        assertTrue(alice.verificaPassword("nuovapassword"));
+        assertNotEquals("nuovapassword", PASSWORD);
+    }
+
+    @Test
+    void logoutChiudeLaSessione() {
+        Utente alice = registra("alice");
+        account.login("alice@test.it", PASSWORD);
+
+        account.logout(alice);
+
+        assertFalse(account.isAutenticato(alice));
     }
 }
