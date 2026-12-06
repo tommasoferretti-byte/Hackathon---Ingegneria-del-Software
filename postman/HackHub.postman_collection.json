@@ -1374,6 +1374,1273 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "04 - Team e inviti",
+      "description": "Casi d'uso Crea team, Invita utente, Accetta invito, Rifiuta invito, Lascia team e Iscrive team.",
+      "item": [
+        {
+          "name": "Crea team Alfa (Alice diventa Team leader)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.collectionVariables.set(\"idTeam\", dati.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Alfa\",\n  \"descrizione\": \"Sviluppo web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crea team Beta (Carla diventa Team leader)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.collectionVariables.set(\"idTeamBeta\", dati.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCarla}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Beta\",\n  \"descrizione\": \"Applicazioni mobile\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crea un secondo team (già in un team)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(400);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Gamma\",\n  \"descrizione\": \"-\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Elenco dei team",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Team Alfa e Beta\", function () {",
+                  "    pm.expect(dati.map(t => t.nome)).to.include.members([\"Alfa\", \"Beta\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/team",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invita utente: Alice invita Bruno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Invito in attesa\", function () {",
+                  "    pm.expect(dati.stato).to.eql(\"IN_ATTESA\");",
+                  "});",
+                  "pm.collectionVariables.set(\"idInvito\", dati.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/inviti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "inviti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailDestinatario\": \"bruno@hackhub.it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invita utente: Alice invita Elena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.collectionVariables.set(\"idInvitoElena\", dati.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/inviti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "inviti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailDestinatario\": \"elena@hackhub.it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invita utente: Carla invita Elena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.collectionVariables.set(\"idInvitoElenaBeta\", dati.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCarla}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/inviti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "inviti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailDestinatario\": \"elena@hackhub.it\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Inviti ricevuti da Bruno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Un invito dal team Alfa\", function () {",
+                  "    pm.expect(dati[0].team.nome).to.eql(\"Alfa\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBruno}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/inviti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "inviti"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accetta invito (Bruno entra in Alfa)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Bruno \\u00e8 membro\", function () {",
+                  "    pm.expect(dati.membri.map(m => m.username)).to.include(\"bruno\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBruno}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/inviti/{{idInvito}}/accetta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "inviti",
+                "{{idInvito}}",
+                "accetta"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rifiuta invito (Elena rifiuta Alfa)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Invito rifiutato\", function () {",
+                  "    pm.expect(dati.stato).to.eql(\"RIFIUTATO\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenElena}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/inviti/{{idInvitoElena}}/rifiuta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "inviti",
+                "{{idInvitoElena}}",
+                "rifiuta"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accetta invito (Elena entra in Beta)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenElena}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/inviti/{{idInvitoElenaBeta}}/accetta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "inviti",
+                "{{idInvitoElenaBeta}}",
+                "accetta"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lascia team (Elena lascia Beta)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenElena}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/lascia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "lascia"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Iscrive team da un membro che non è leader",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(403);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBruno}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}/iscrizioni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}",
+                "iscrizioni"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Iscrive team Alfa (Team leader)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Iscrizione del team Alfa\", function () {",
+                  "    pm.expect(dati.team.nome).to.eql(\"Alfa\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}/iscrizioni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}",
+                "iscrizioni"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Iscrive team Beta (Team leader)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCarla}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}/iscrizioni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}",
+                "iscrizioni"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lascia team mentre è iscritto (errore)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(400);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBruno}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team/lascia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "lascia"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Profilo di Bruno (con il team)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBruno}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/account/profilo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "account",
+                "profilo"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Gestione dell'hackathon",
+      "description": "Casi d'uso Aggiunge mentore, Gestisce stato Hackathon ed Elimina Hackathon.",
+      "item": [
+        {
+          "name": "Aggiunge mentore (Dario)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Dario tra i mentori\", function () {",
+                  "    pm.expect(dati.mentori.map(m => m.username)).to.include(\"dario\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizzatore}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}/mentori",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}",
+                "mentori"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{idDario}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Avanza stato prima della scadenza (errore)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(400);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizzatore}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}/avanza",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}",
+                "avanza"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Elimina Hackathon (non ancora iniziato)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizzatore}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathonProva}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathonProva}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Dettagli dell'hackathon eliminato",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(404);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathonProva}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathonProva}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Data simulata: inizio dell'hackathon",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Data simulata impostata\", function () {",
+                  "    pm.expect(dati.dataOra).to.eql(\"2026-05-12T09:00:00\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/demo/orologio",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "demo",
+                "orologio"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dataOra\": \"2026-05-12T09:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Avanza stato: IN_CORSO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Stato IN_CORSO\", function () {",
+                  "    pm.expect(dati.stato).to.eql(\"IN_CORSO\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizzatore}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}/avanza",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}",
+                "avanza"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 - Sottomissioni",
+      "description": "Casi d'uso Invia, Modifica e Visualizza sottomissione.",
+      "item": [
+        {
+          "name": "Invia sottomissione (Bruno)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.collectionVariables.set(\"idSottomissione\", dati.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenBruno}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sottomissioni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sottomissioni"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titolo\": \"EcoTrack\",\n  \"descrizione\": \"Monitoraggio dei consumi domestici\",\n  \"linkRepository\": \"https://github.com/alfa/ecotrack\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Modifica sottomissione (Alice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Titolo aggiornato\", function () {",
+                  "    pm.expect(dati.titolo).to.eql(\"EcoTrack 2.0\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sottomissioni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sottomissioni"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titolo\": \"EcoTrack 2.0\",\n  \"descrizione\": \"Monitoraggio dei consumi con IA\",\n  \"linkRepository\": \"https://github.com/alfa/ecotrack\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Visualizza sottomissione (membro del team)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAlice}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sottomissioni/{{idSottomissione}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sottomissioni",
+                "{{idSottomissione}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Visualizza sottomissioni dell'hackathon (mentore)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const dati = pm.response.json();",
+                  "pm.test(\"Una sottomissione\", function () {",
+                  "    pm.expect(dati.length).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMentore}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}/sottomissioni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}",
+                "sottomissioni"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Visualizza sottomissioni da un utente esterno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stato 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Messaggio di errore\", function () {",
+                  "    const errore = pm.response.json();",
+                  "    pm.expect(errore.stato).to.eql(403);",
+                  "    pm.expect(errore.messaggio).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenElena}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hackathon/{{idHackathon}}/sottomissioni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hackathon",
+                "{{idHackathon}}",
+                "sottomissioni"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
