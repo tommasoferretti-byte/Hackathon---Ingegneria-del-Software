@@ -1,22 +1,23 @@
-# HackHub — Iterazione 3 (Spring Boot)
+# HackHub — Iterazione 4 (Spring Boot)
 
 Piattaforma per la gestione di hackathon, sviluppata per il corso di Ingegneria del Software
 (Università di Camerino). È la seconda fase del progetto: il codice Java della prima fase è portato su
 Spring Boot, con persistenza JPA (database H2) e presentazione esposta come API REST.
-Questa versione corrisponde all'**iterazione 3** del modello UML.
+Questa versione corrisponde all'**iterazione 4** del modello UML.
 
 ## Casi d'uso dell'iterazione
 
-- Crea richiesta di supporto
-- Visualizza richiesta di supporto
-- Pianifica call
-- Segnala team
-- Visualizza segnalazioni
-- Squalifica team
+- Valuta sottomissione
+- Proclama team vincitore
+- Eroga premio
+- Logout
+- Gestisce il proprio profilo
+- Elimina team
+- Elimina Hackathon
 
-Casi d'uso delle iterazioni precedenti, ancora presenti: Registrazione, Login, Gestisce privilegi account, Crea team, Invita utente, Accetta invito, Rifiuta invito, Lascia team, Iscrive team, Crea hackathon, Visualizza elenco e dettagli hackathon, Aggiunge mentore, Gestisce stato Hackathon, Invia sottomissione, Modifica sottomissione, Visualizza sottomissione.
+Casi d'uso delle iterazioni precedenti, ancora presenti: Registrazione, Login, Gestisce privilegi account, Crea team, Invita utente, Accetta invito, Rifiuta invito, Lascia team, Iscrive team, Crea hackathon, Visualizza elenco e dettagli hackathon, Aggiunge mentore, Gestisce stato Hackathon, Invia sottomissione, Modifica sottomissione, Visualizza sottomissione, Crea richiesta di supporto, Visualizza richiesta di supporto, Pianifica call, Segnala team, Visualizza segnalazioni, Squalifica team.
 
-Questa iterazione introduce il primo pattern Adapter, verso il calendario esterno usato per prenotare le call.
+Questa iterazione completa la piattaforma: valutazione, proclamazione del vincitore con erogazione del premio tramite PagoPA (secondo Adapter), logout, gestione del profilo ed eliminazione di team e hackathon.
 
 ## Requisiti
 
@@ -53,7 +54,7 @@ che attraversa i casi d'uso dell'iterazione.
 mvn test
 ```
 
-34 test: modello di dominio, controller con database H2 e uno scenario end-to-end sulle API REST.
+42 test: modello di dominio, controller con database H2 e uno scenario end-to-end sulle API REST.
 
 ## Autenticazione
 
@@ -67,20 +68,26 @@ ed elenco degli hackathon) non richiedono il token.
 |---|---|---|
 | POST | `/api/account/registrazione` | Registrazione |
 | POST | `/api/account/login` | Login |
+| POST | `/api/account/logout` | Logout |
 | GET | `/api/account/profilo` | Profilo dell'utente autenticato |
+| PUT | `/api/account/profilo` | Gestisce il proprio profilo |
 | GET | `/api/admin/account` | Elenco degli account (Admin) |
 | PUT | `/api/admin/account/{id}/ruolo` | Gestisce privilegi account |
 | GET / POST | `/api/team` | Elenco dei team, Crea team |
+| DELETE | `/api/team` | Elimina team |
 | POST / GET | `/api/team/inviti` | Invita utente, inviti ricevuti |
 | POST | `/api/team/inviti/{id}/accetta`, `.../rifiuta` | Accetta invito, Rifiuta invito |
 | POST | `/api/team/lascia` | Lascia team |
 | POST | `/api/hackathon` | Crea hackathon |
 | GET | `/api/hackathon`, `/api/hackathon/{id}` | Visualizza elenco e dettagli hackathon |
+| DELETE | `/api/hackathon/{id}` | Elimina Hackathon |
 | POST | `/api/hackathon/{id}/mentori` | Aggiunge mentore |
 | POST | `/api/hackathon/{id}/avanza` | Gestisce stato Hackathon |
 | POST | `/api/hackathon/{id}/iscrizioni` | Iscrive team |
+| POST | `/api/hackathon/{id}/vincitore` | Proclama team vincitore, Eroga premio |
 | POST / PUT | `/api/sottomissioni` | Invia sottomissione, Modifica sottomissione |
 | GET | `/api/sottomissioni/{id}`, `/api/hackathon/{id}/sottomissioni` | Visualizza sottomissione |
+| POST | `/api/sottomissioni/{id}/valutazione` | Valuta sottomissione |
 | POST | `/api/richieste` | Crea richiesta di supporto |
 | GET | `/api/hackathon/{id}/richieste` | Visualizza richiesta di supporto |
 | POST | `/api/richieste/{id}/call` | Pianifica call |
@@ -99,7 +106,7 @@ it.unicam.hackhub
 │   └── stato             pattern State (hackathon e inviti) con converter JPA
 ├── repository            interfacce Spring Data JPA (salva, trovaPerId, ...)
 ├── controller            controller GRASP dei casi d'uso (@Service, @Transactional)
-├── integrazione          pattern Adapter verso il calendario (@Component)
+├── integrazione          pattern Adapter verso PagoPA e il calendario (@Component)
 ├── web                   API REST (al posto delle view) e gestione degli errori
 │   ├── dto               richieste e risposte JSON
 │   └── sicurezza         sessioni a token e utente autenticato
@@ -115,3 +122,4 @@ it.unicam.hackhub
 | State | `Invito` + `StatoInvito` (InAttesa, Accettato, Rifiutato, Scaduto) | Accettazione e rifiuto sono possibili solo per un invito in attesa |
 | State | `Hackathon` + `StatoHackathon` (InIscrizione, InCorso, InValutazione, Concluso) | Le operazioni consentite e i passaggi di stato dipendono dalla fase dell'hackathon |
 | Adapter | `GoogleCalendarAdapter` → `GoogleCalendarAPI` | La pianificazione delle call usa `CalendarService` senza dipendere dal calendario esterno |
+| Adapter | `PagoPAAdapter` → `PagoPAAPI` | L'erogazione del premio usa `PagamentoService` senza dipendere dal Sistema di Pagamento |

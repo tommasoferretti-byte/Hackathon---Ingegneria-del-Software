@@ -78,9 +78,22 @@ class HackathonStateTest extends ModelloTestSupport {
         assertFalse(h.isSottomissioneAperta());
         h.avanzaStato();
         assertTrue(h.isInValutazione());
+        assertThrows(HackHubException.class, h::avanzaStato); // serve il vincitore
+        h.setVincitore(alfa);
         h.avanzaStato();
         assertTrue(h.isConcluso());
         assertFalse(alfa.haIscrizioneAttiva());
         assertThrows(HackHubException.class, h::avanzaStato);
+    }
+
+    @Test
+    void soloUnHackathonNonIniziatoSiPuoEliminareEAnnullaLeIscrizioni() {
+        Hackathon h = hackathon();
+        Iscrizione iscrizione = h.iscriviTeam(new Team("Alfa", "desc", utente("alice")));
+
+        assertTrue(h.isEliminabile());
+        h.elimina();
+        assertEquals(StatoIscrizione.ANNULLATA, iscrizione.getStato());
+        assertFalse(iscrizione.getTeam().haIscrizioneAttiva());
     }
 }

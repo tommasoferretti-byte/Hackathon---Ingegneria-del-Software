@@ -29,6 +29,10 @@ public final class Richieste {
     public record Login(@NotBlank String email, @NotBlank String password) {
     }
 
+    public record Profilo(@NotBlank String nome, @NotBlank String cognome, @NotBlank String username,
+                          String passwordAttuale, String nuovaPassword) {
+    }
+
     public record CambioRuolo(@NotNull RuoloUtente ruolo) {
     }
 
@@ -55,6 +59,9 @@ public final class Richieste {
 
     public record DatiSottomissione(@NotBlank String titolo, @NotBlank String descrizione,
                                     @NotBlank String linkRepository) {
+    }
+
+    public record NuovaValutazione(@NotBlank String giudizio, int punteggio) {
     }
 
     public record NuovaRichiesta(@NotBlank String descrizione) {
