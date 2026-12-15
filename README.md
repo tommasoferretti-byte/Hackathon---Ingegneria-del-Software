@@ -22,16 +22,20 @@ Questa iterazione completa la piattaforma: valutazione, proclamazione del vincit
 ## Requisiti
 
 - JDK 21 o superiore
-- Maven 3.9+ (incluso in IntelliJ IDEA)
+- Maven non va installato: il progetto include il Maven Wrapper (`mvnw`), che lo scarica al primo avvio.
+  In alternativa si può usare Maven 3.9+ (incluso in IntelliJ IDEA)
 
 ## Avvio
 
-Da IntelliJ: aprire la cartella del progetto (viene riconosciuto come progetto Maven) ed eseguire
-`it.unicam.hackhub.HackHubApplication`. Da terminale:
+Da IntelliJ: aprire la cartella `HackHub` (viene riconosciuto come progetto Maven) ed eseguire
+`it.unicam.hackhub.HackHubApplication`. Da terminale, partendo dalla cartella principale del repository:
 
 ```bash
-mvn spring-boot:run
+cd HackHub
+./mvnw spring-boot:run
 ```
+
+Su Windows il comando è `.\mvnw.cmd spring-boot:run`; con Maven installato, `mvn spring-boot:run`.
 
 L'applicazione risponde su `http://localhost:8080`. Il database H2 è in memoria e viene ricreato a ogni
 avvio; la console è su `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:mem:hackhub`, utente `sa`).
@@ -47,8 +51,10 @@ All'avvio vengono creati alcuni account dimostrativi, tutti con password `passwo
 
 ## Test
 
+Dalla cartella `HackHub` (su Windows `.\mvnw.cmd test`):
+
 ```bash
-mvn test
+./mvnw test
 ```
 
 42 test: modello di dominio, controller con database H2 e uno scenario end-to-end sulle API REST.
@@ -90,12 +96,19 @@ ed elenco degli hackathon) non richiedono il token.
 | POST | `/api/richieste/{id}/call` | Pianifica call |
 | POST / GET | `/api/hackathon/{id}/segnalazioni` | Segnala team, Visualizza segnalazioni |
 | POST | `/api/hackathon/{id}/segnalazioni/{id}/squalifica`, `.../archiviazione` | Squalifica team, archiviazione |
-| PUT / DELETE | `/api/demo/orologio` | Data simulata per la dimostrazione |
+| GET / PUT / DELETE | `/api/demo/orologio` | Data simulata per la dimostrazione |
 
 Gli errori restituiscono un JSON `{ "stato", "errore", "messaggio" }` con codice 400 (regola violata o
 dati non validi), 401 (login necessario), 403 (permessi insufficienti) o 404 (risorsa inesistente).
 
 ## Struttura
+
+```
+├── HackHub               progetto Maven: codice, test e Maven Wrapper
+└── UML                   modello Visual Paradigm (Hackhub.vpp)
+```
+
+Package del codice:
 
 ```
 it.unicam.hackhub
