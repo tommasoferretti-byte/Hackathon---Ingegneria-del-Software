@@ -2,3 +2,5 @@ target/
 .idea/
 *.iml
 out/
+*.vpp.bak_*
+.vpprefdata/
