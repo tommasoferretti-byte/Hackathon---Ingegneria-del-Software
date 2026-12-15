@@ -1,4 +1,4 @@
-# HackHub — Iterazione 4 (Spring Boot)
+# HackHub 
 
 Piattaforma per la gestione di hackathon, sviluppata per il corso di Ingegneria del Software
 (Università di Camerino). È la seconda fase del progetto: il codice Java della prima fase è portato su
